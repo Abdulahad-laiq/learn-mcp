@@ -52,7 +52,7 @@ The Worker is `learn-mcp-step-01`. Clients connect to the URL at the top of this
 
 ## Practice questions
 
-Practice:
+Practice: I answered all ten practice questions on my own, then checked them against the answers and read the explanations for the ones I got wrong.
 
 ## Reflection
 
