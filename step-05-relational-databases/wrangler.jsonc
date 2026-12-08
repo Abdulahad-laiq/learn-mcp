@@ -1,0 +1,43 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	// Each step deploys as its own Worker, so earlier steps stay live while graded.
+	"name": "learn-mcp-step-05",
+	"main": "src/index.ts",
+	// Today's date in UTC. No nodejs_compat flag: Node.js compatibility is on
+	// by default for compatibility dates from 2026-08-04.
+	"compatibility_date": "2026-12-08",
+	// Where this Worker is served. Better Auth builds its issuer, its redirects
+	// and the /mcp audience from it. .dev.vars overrides it for npm run dev.
+	"vars": {
+		"BETTER_AUTH_URL": "https://learn-mcp-step-05.nafees-banquet123.workers.dev"
+	},
+	// Better Auth imports "zod/v4" while the MCP SDK and our code import "zod".
+	// Without this, the bundle holds two copies of Zod and the Worker stops at
+	// startup with "ZodLazy is not a constructor". One copy for everyone.
+	"alias": {
+		"zod/v4": "zod"
+	},
+	"observability": {
+		"enabled": true
+	},
+	// Better Auth's own database: users, sessions, OAuth clients, consents and
+	// companies. Auth data only; business data never goes here.
+	// Created with:
+	//   npx wrangler d1 create learn-mcp-step-05-auth
+	// Local dev and tests use a local SQLite copy, not this one.
+	"d1_databases": [
+		{
+			"binding": "AUTH_DB",
+			"database_name": "learn-mcp-step-05-auth",
+			"database_id": "fd29234c-2da7-4fcb-b499-f1c79de3ffa7",
+			// Better Auth's generated SQL files (step 4). The Neon business
+			// schema has its own migrations in db/migrations/.
+			"migrations_dir": "migrations"
+		}
+	]
+	// The business database is Neon Postgres, reached with node-postgres (pg).
+	// Its connection string is a secret, never in this file:
+	//   production: npx wrangler secret put DATABASE_URL  (the step-05 branch)
+	//   npm run dev: DATABASE_URL in .dev.vars           (the step-05-dev branch)
+	// Step 6 replaces it with a Hyperdrive binding.
+}

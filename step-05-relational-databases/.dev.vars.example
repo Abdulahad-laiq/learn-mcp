@@ -1,0 +1,9 @@
+# Copy this file to .dev.vars for `npm run dev`. Never commit .dev.vars.
+# Generate the secret with: openssl rand -base64 32
+BETTER_AUTH_SECRET=replace-with-a-long-random-secret
+# Local address of `wrangler dev`; overrides the deployed URL in wrangler.jsonc.
+BETTER_AUTH_URL=http://localhost:8787
+# Neon business database: the pooled connection string of your dev branch,
+# from `npx neonctl connection-string step-05-dev --pooled`. Remove
+# "&channel_binding=require" and change sslmode=require to sslmode=verify-full.
+DATABASE_URL=postgresql://USER:PASSWORD@ep-xxxx-pooler.REGION.aws.neon.tech/neondb?sslmode=verify-full
