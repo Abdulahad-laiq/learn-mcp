@@ -1,0 +1,47 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	// Each step deploys as its own Worker, so earlier steps stay live while graded.
+	"name": "learn-mcp-step-04",
+	"main": "src/index.ts",
+	// Today's date in UTC. No nodejs_compat flag: Node.js compatibility is on
+	// by default for compatibility dates from 2026-08-04.
+	"compatibility_date": "2026-12-08",
+	// Where this Worker is served. Better Auth builds its issuer, its redirects
+	// and the /mcp audience from it. .dev.vars overrides it for npm run dev.
+	"vars": {
+		"BETTER_AUTH_URL": "https://learn-mcp-step-04.nafees-banquet123.workers.dev"
+	},
+	// Better Auth imports "zod/v4" while the MCP SDK and our code import "zod".
+	// Without this, the bundle holds two copies of Zod and the Worker stops at
+	// startup with "ZodLazy is not a constructor". One copy for everyone.
+	"alias": {
+		"zod/v4": "zod"
+	},
+	"observability": {
+		"enabled": true
+	},
+	// The notes live in Workers KV, shared by every copy of the Worker.
+	// Created with:
+	//   npx wrangler kv namespace create learn-mcp-step-04-notes --binding NOTES
+	// Local dev and tests use a local simulated namespace, not this one.
+	"kv_namespaces": [
+		{
+			"binding": "NOTES",
+			"id": "8e4408eeec6b46f487d406cccfe4121a"
+		}
+	],
+	// Better Auth's own database: users, sessions, OAuth clients, consents and
+	// companies. Auth data only; business data never goes here.
+	// Created with:
+	//   npx wrangler d1 create learn-mcp-step-04-auth
+	// Local dev and tests use a local SQLite copy, not this one.
+	"d1_databases": [
+		{
+			"binding": "AUTH_DB",
+			"database_name": "learn-mcp-step-04-auth",
+			"database_id": "fb2b1b78-5a14-48b4-90e5-c808c889bb39",
+			// Better Auth's generated SQL files go here (prompt 4).
+			"migrations_dir": "migrations"
+		}
+	]
+}
