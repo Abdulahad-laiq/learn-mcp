@@ -1,0 +1,35 @@
+import { McpServer } from "@modelcontextprotocol/server";
+import { registerAnswerBusinessQuestion } from "./tools/answer-business-question";
+import { registerCompareDesigns } from "./tools/compare-designs";
+import { registerCreateOrder } from "./tools/create-order";
+import { registerDescribeSchema } from "./tools/describe-schema";
+import { registerGetSalesSummary } from "./tools/get-sales-summary";
+import { registerListCompanyMembers } from "./tools/list-company-members";
+import { registerListOrders } from "./tools/list-orders";
+
+/**
+ * The factory the handler calls on every request. It builds a brand-new
+ * McpServer and registers the tools, so no two requests ever share a server
+ * or anything that was set while answering one of them. Business data lives
+ * in Neon Postgres (see db.ts) and sign-in data in D1, never in this object.
+ *
+ * Step 5 replaced the step 2 to 4 notes tools, resources and prompt (Workers
+ * KV) with sales data on Neon, behind three read-only tools that run only
+ * fixed SQL, scoped to the caller's company.
+ */
+export function createServer(): McpServer {
+  const server = new McpServer({
+    name: "learn-mcp-step-06",
+    version: "1.0.0",
+  });
+
+  registerDescribeSchema(server);
+  registerAnswerBusinessQuestion(server);
+  registerCompareDesigns(server);
+  registerListOrders(server);
+  registerGetSalesSummary(server);
+  registerCreateOrder(server);
+  registerListCompanyMembers(server);
+
+  return server;
+}

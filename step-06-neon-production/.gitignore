@@ -1,0 +1,5 @@
+# Neon context for neonctl (which project this step uses). Account-specific.
+.neon
+
+# Local Hyperdrive connection string for npm run dev (holds the connector role password).
+.env

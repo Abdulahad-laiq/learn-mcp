@@ -1,0 +1,13 @@
+# Copy this file to .dev.vars for `npm run dev`. Never commit .dev.vars.
+# Generate the secret with: openssl rand -base64 32
+BETTER_AUTH_SECRET=replace-with-a-long-random-secret
+# Local address of `wrangler dev`; overrides the deployed URL in wrangler.jsonc.
+BETTER_AUTH_URL=http://localhost:8787
+# The OWNER role's connection string for your dev branch, used only by the
+# scripts on your machine (migrations, seeding, db:app-role). The Worker never
+# sees it: it reaches Neon through the HYPERDRIVE binding as stockroom_app.
+# From `npx neonctl connection-string step-06-dev --pooled`. Remove
+# "&channel_binding=require" and change sslmode=require to sslmode=verify-full.
+OWNER_DATABASE_URL=postgresql://USER:PASSWORD@ep-xxxx-pooler.REGION.aws.neon.tech/neondb?sslmode=verify-full
+# After migrating, run `npm run db:app-role` once: it gives stockroom_app a
+# password and writes .env (git-ignored) so `npm run dev` can reach the dev branch.

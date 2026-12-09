@@ -1,0 +1,55 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	// Each step deploys as its own Worker, so earlier steps stay live while graded.
+	"name": "learn-mcp-step-06",
+	"main": "src/index.ts",
+	// Today's date in UTC. No nodejs_compat flag: Node.js compatibility is on
+	// by default for compatibility dates from 2026-08-04.
+	"compatibility_date": "2026-12-09",
+	// Where this Worker is served. Better Auth builds its issuer, its redirects
+	// and the /mcp audience from it. .dev.vars overrides it for npm run dev.
+	"vars": {
+		"BETTER_AUTH_URL": "https://learn-mcp-step-06.nafees-banquet123.workers.dev"
+	},
+	// Better Auth imports "zod/v4" while the MCP SDK and our code import "zod".
+	// Without this, the bundle holds two copies of Zod and the Worker stops at
+	// startup with "ZodLazy is not a constructor". One copy for everyone.
+	"alias": {
+		"zod/v4": "zod"
+	},
+	"observability": {
+		"enabled": true
+	},
+	// Better Auth's own database: users, sessions, OAuth clients, consents and
+	// companies. Auth data only; business data never goes here.
+	// Created with:
+	//   npx wrangler d1 create learn-mcp-step-06-auth
+	// Local dev and tests use a local SQLite copy, not this one.
+	"d1_databases": [
+		{
+			"binding": "AUTH_DB",
+			"database_name": "learn-mcp-step-06-auth",
+			"database_id": "aa928ebf-f37e-4939-bf58-6248bfa882f1",
+			// Better Auth's generated SQL files (step 4). The Neon business
+			// schema has its own migrations in db/migrations/.
+			"migrations_dir": "migrations"
+		}
+	],
+	// The business database: Neon Postgres (the step-06 branch) reached through
+	// Hyperdrive, which keeps a pool of connections to Neon warm near the Worker.
+	// The binding carries the connection details, so no connection string lives
+	// in this file or in a secret. The config was created with:
+	//   npm run db:app-role:step
+	// It signs in as the least-privilege role stockroom_app (migration 0006),
+	// not the owner, and has query caching OFF: a cached answer was computed for
+	// one company, and the cache can't see which company is set (lesson 19.9).
+	// npm run dev connects straight to the step-06-dev branch instead, using
+	// CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE in .env
+	// (written by npm run db:app-role).
+	"hyperdrive": [
+		{
+			"binding": "HYPERDRIVE",
+			"id": "fbf5407dda2a458192a8795b0317ecf0"
+		}
+	]
+}
