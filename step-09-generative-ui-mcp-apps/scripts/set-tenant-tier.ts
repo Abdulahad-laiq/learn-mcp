@@ -37,8 +37,8 @@ async function main(): Promise<void> {
     const name = option("binding");
     if (!name) throw new Error("A dedicated company needs --binding, such as --binding BIGRETAIL.");
     binding = toBinding(name);
-    // The Worker can only reach bindings declared in wrangler.jsonc.
-    if (!tenantBindings().includes(binding)) throw new Error(`${binding} is not declared in wrangler.jsonc. Add it (and deploy) first.`);
+    // The Worker can only reach bindings declared in cloudflare.config.ts.
+    if (!tenantBindings().includes(binding)) throw new Error(`${binding} is not declared in cloudflare.config.ts. Add it (and deploy) first.`);
   }
 
   const url = branch ? neonConnectionString(branch) : process.env.OWNER_DATABASE_URL;

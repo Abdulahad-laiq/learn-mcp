@@ -19,6 +19,8 @@
 
 import { execFileSync } from "node:child_process";
 import pg from "pg";
+import { authDbId } from "./cf-config.ts";
+import { persistArgs } from "./local-state.ts";
 import { neonConnectionString } from "./migrate.ts";
 import { tenantBindings, tenantProjectId, toBinding } from "./tenants.ts";
 
@@ -27,20 +29,21 @@ function option(name: string): string | undefined {
   return at > 0 ? process.argv[at + 1] : undefined;
 }
 
-/** Your companies, read from Better Auth's tables in D1 with Wrangler. */
+/** Your companies, read from Better Auth's tables in D1 with the Cloudflare CLI. */
 function companiesOf(email: string, local: boolean): { id: string; name: string }[] {
-  // The email goes into the SQL text, so allow only a plain address: no quotes or spaces.
-  if (!/^[^\s'"@]+@[^\s'"@]+\.[^\s'"@]+$/.test(email)) throw new Error(`${email} doesn't look like an email address.`);
+  // The email travels as a bound parameter (?1), never inside the SQL text.
   const sql =
     'SELECT o.id, o.name FROM "user" u JOIN member m ON m.userId = u.id ' +
-    `JOIN organization o ON o.id = m.organizationId WHERE lower(u.email) = lower('${email}')`;
+    "JOIN organization o ON o.id = m.organizationId WHERE lower(u.email) = lower(?1)";
   const out = execFileSync(
     "npx",
-    ["wrangler", "d1", "execute", "AUTH_DB", local ? "--local" : "--remote", "--json", "--command", sql],
+    ["cf", "d1", "raw", authDbId(), ...(local ? ["--local", ...persistArgs()] : []), "--sql", sql, "--params", email],
     { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] },
   );
-  const [result] = JSON.parse(out) as { results: { id: string; name: string }[] }[];
-  return result?.results ?? [];
+  // cf d1 raw returns each statement's rows as arrays, in column order.
+  const parsed = JSON.parse(out) as unknown;
+  const results = (Array.isArray(parsed) ? parsed : [parsed]) as { results?: { rows?: unknown[][] } }[];
+  return (results[0]?.results?.rows ?? []).map(([id, name]) => ({ id: String(id), name: String(name) }));
 }
 
 async function main(): Promise<void> {
@@ -69,7 +72,7 @@ async function main(): Promise<void> {
   if (bindingName) {
     if (!branch) throw new Error("--binding needs --branch too (such as --branch step-09): the tenant project has the same branch names.");
     const binding = toBinding(bindingName);
-    if (!tenantBindings().includes(binding)) throw new Error(`${binding} is not declared in wrangler.jsonc.`);
+    if (!tenantBindings().includes(binding)) throw new Error(`${binding} is not declared in cloudflare.config.ts.`);
     url = neonConnectionString(branch, { projectId: tenantProjectId(binding) });
     where = `${branch} of ${binding}'s own database`;
   } else {

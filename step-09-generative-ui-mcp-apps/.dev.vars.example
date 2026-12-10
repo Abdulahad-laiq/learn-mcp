@@ -1,8 +1,6 @@
 # Copy this file to .dev.vars for `npm run dev`. Never commit .dev.vars.
 # Generate the secret with: openssl rand -base64 32
 BETTER_AUTH_SECRET=replace-with-a-long-random-secret
-# Local address of `wrangler dev`; overrides the deployed URL in wrangler.jsonc.
-BETTER_AUTH_URL=http://localhost:8787
 # The OWNER role's connection string for your dev branch, used only by the
 # scripts on your machine (migrations, seeding, db:app-role). The Worker never
 # sees it: it reaches Neon through the HYPERDRIVE binding as stockroom_app.
@@ -15,7 +13,7 @@ OWNER_DATABASE_URL=postgresql://USER:PASSWORD@ep-xxxx-pooler.REGION.aws.neon.tec
 # your machine and calls bge-m3 through Cloudflare's REST API. Create a token
 # with "Workers AI Read" and "Workers AI Edit" (dashboard: AI > Workers AI >
 # REST API). Deliberately NOT named CLOUDFLARE_API_TOKEN: Wrangler uses a
-# CLOUDFLARE_API_TOKEN it finds for deploys too. The Worker itself uses its AI
+# CLOUDFLARE_API_TOKEN it finds for deploys, and so does cf. The Worker itself uses its AI
 # binding and never sees this token.
 WORKERS_AI_API_TOKEN=replace-with-your-workers-ai-token
 # Your account ID: the long code after dash.cloudflare.com/ in the address bar.

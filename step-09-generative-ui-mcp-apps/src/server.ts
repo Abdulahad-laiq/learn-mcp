@@ -11,9 +11,11 @@ import { registerInviteMember } from "./tools/invite-member";
 import { registerListCompanyMembers } from "./tools/list-company-members";
 import { registerListMyCompanies } from "./tools/list-my-companies";
 import { registerListOrders } from "./tools/list-orders";
+import { registerOpenOrderForm } from "./tools/open-order-form";
 import { registerRemoveMember } from "./tools/remove-member";
 import { registerSearchSalesPolicy } from "./tools/search-sales-policy";
 import { registerUpdateCompanySettings } from "./tools/update-company-settings";
+import { registerWidgetResources } from "./widgets/resources";
 
 /**
  * The factory the handler calls on every request. It builds a brand-new
@@ -52,6 +54,12 @@ export function createServer(): McpServer {
   registerSearchSalesPolicy(server);
   registerFindProducts(server);
   registerAddPolicyDocument(server);
+
+  // Step 09: screens in the chat (MCP Apps). list_orders shows the orders
+  // table, get_sales_summary the sales chart, and open_order_form the order
+  // form, whose Create order button calls create_order through the host.
+  registerOpenOrderForm(server);
+  registerWidgetResources(server);
 
   return server;
 }

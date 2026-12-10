@@ -1,9 +1,11 @@
+import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { getTenant } from "../tenant";
 import { forTenant } from "../db";
 import { markdownTable } from "../sales/format";
 import { answerQuestion, type QuestionName } from "../sales/questions";
+import { widgetMeta } from "../widgets/resources";
 import { toolError, withStorageErrors } from "./errors";
 
 const isoDate = z.iso.date({ error: "must be a date written YYYY-MM-DD, such as 2026-03-01." });
@@ -42,18 +44,23 @@ const SummaryOutput = z.object({
 });
 
 export function registerGetSalesSummary(server: McpServer): void {
-  server.registerTool(
+  // registerAppTool is registerTool plus the link to the widget in _meta.ui
+  // (and the older ui/resourceUri key some hosts still read).
+  registerAppTool(
+    server,
     "get_sales_summary",
     {
       title: "Summarize sales",
       description:
         "Totals for the user's company's sales: the overall order count, revenue, average and largest order, plus revenue " +
-        "broken down by month, by product or by customer, optionally for a date range. Use it for 'how are sales going', " +
+        "broken down by month, by product or by customer, optionally for a date range, shown as an interactive sales chart " +
+        "in the chat. Use it for trends, totals and rankings: 'how are sales going', 'chart our sales by month', " +
         "'what did we sell last quarter' or 'who are our best customers'. To see individual orders use list_orders. " +
         "Revenue uses the price each order actually paid.",
       inputSchema: SummaryInput,
       outputSchema: SummaryOutput,
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      _meta: widgetMeta("salesChart"),
     },
     async ({ group_by, from, to, limit }, ctx) => {
       const caller = getTenant(ctx);

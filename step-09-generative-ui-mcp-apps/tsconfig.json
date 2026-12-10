@@ -1,10 +1,10 @@
 {
   "compilerOptions": {
-    // TypeScript only type-checks; Wrangler bundles the code with esbuild.
+    // TypeScript only type-checks; cf builds the code with Cloudflare's Vite plugin.
     "noEmit": true,
     "target": "es2024",
     "lib": ["es2024"],
-    "module": "es2022",
+    "module": "esnext",
     "moduleResolution": "bundler",
     "isolatedModules": true,
     // The Node scripts import each other with .ts, as Node requires.
@@ -13,8 +13,18 @@
     "noUncheckedIndexedAccess": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
-    // Worker runtime types come from `wrangler types`, plus Node.js types.
-    "types": ["./worker-configuration.d.ts", "node"]
+    // Worker runtime and binding types come from `cf workers types` (in
+    // .cloudflare/types, included below), plus Node.js types, and Vite's
+    // for the widget HTML the Worker imports as text (?raw).
+    "types": ["node", "vite/client"]
   },
-  "include": ["src/**/*.ts", "scripts/**/*.ts", "evals/**/*.ts", "auth.cli.ts"]
+  "include": [
+    "src/**/*.ts",
+    "scripts/**/*.ts",
+    "evals/**/*.ts",
+    "auth.cli.ts",
+    "cloudflare.config.ts",
+    "vite.config.ts",
+    ".cloudflare/types"
+  ]
 }

@@ -51,7 +51,8 @@ describe("the tenant boundary", () => {
   });
 
   it("every tool handler gets its company from getTenant", () => {
-    const tools = all.filter(([file, text]) => file.includes("/src/tools/") && /registerTool\(/.test(text));
+    // registerAppTool (step 09) is registerTool with a widget link, so it counts too.
+    const tools = all.filter(([file, text]) => file.includes("/src/tools/") && /register(App)?Tool\(/.test(text));
     expect(tools.length).toBeGreaterThanOrEqual(7);
     for (const [file, text] of tools) expect(text, file).toMatch(/getTenant\(ctx\)/);
   });

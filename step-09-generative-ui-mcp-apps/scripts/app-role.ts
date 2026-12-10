@@ -6,20 +6,24 @@
 //       The dev branch (OWNER_DATABASE_URL in .dev.vars). Writes the local
 //       Hyperdrive connection string for `npm run dev` to .env (git-ignored).
 //   npm run db:app-role:step
-//       The step-09 branch. Creates the Hyperdrive config for it, with query
-//       caching OFF, and prints its id for wrangler.jsonc.
+//       The step-09 branch. Writes the request for its Hyperdrive config, with
+//       query caching OFF, to hyperdrive-learn-mcp-step-09.json (git-ignored), and prints the
+//       `npx cf hyperdrive create` command for YOU to run in your own terminal.
 //   npm run db:app-role:tenant -- BIGRETAIL
 //       A dedicated company's database (Neon project learn-mcp-tenant-bigretail,
 //       branch step-09-dev). Writes its local connection string to .env.
 //   npm run db:app-role:tenant:step -- BIGRETAIL
-//       The same project's step-09 branch. Creates the Hyperdrive config
-//       learn-mcp-step-09-tenant-bigretail, caching OFF, for HYPERDRIVE_TENANT_BIGRETAIL.
+//       The same project's step-09 branch. Writes the request for the Hyperdrive
+//       config learn-mcp-step-09-tenant-bigretail, caching OFF, for
+//       HYPERDRIVE_TENANT_BIGRETAIL, the same way.
 //
-// The password is random and is never printed or saved on its own: it travels
-// only inside the connection string handed to Hyperdrive (or written to .env
-// for local dev). Running it again rotates the password.
+// The password is random and is never printed: it is written only to
+// hyperdrive-<name>.json (or to .env for local dev), both git-ignored and readable
+// only by you. An AI agent runs this script but never reads either file, and
+// you run the Hyperdrive command yourself, so the password never enters a
+// chat (docs/cloudflare-cli-with-your-agent.md). Delete the file once the
+// config exists. Running it again rotates the password.
 
-import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -61,8 +65,27 @@ export async function rotateAppRolePassword(ownerUrl: string, password = randomB
   return password;
 }
 
-function wrangler(...args: string[]): string {
-  return execFileSync("npx", ["wrangler", ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
+/**
+ * The body of the Cloudflare API request that creates a Hyperdrive config,
+ * for `npx cf hyperdrive create --body`. Caching is OFF: Hyperdrive must never
+ * answer a query from its cache. A cached answer was computed for whichever
+ * company was set when it ran (book lesson 19.9), and a cache that can't see
+ * that setting would hand it to the next caller, whoever they are.
+ */
+export function hyperdriveRequest(name: string, connector: string): object {
+  const url = new URL(connector);
+  return {
+    name,
+    origin: {
+      scheme: "postgres",
+      host: url.hostname,
+      port: Number(url.port || 5432),
+      database: url.pathname.slice(1),
+      user: decodeURIComponent(url.username),
+      password: decodeURIComponent(url.password),
+    },
+    caching: { disabled: true },
+  };
 }
 
 /**
@@ -101,7 +124,7 @@ async function main(): Promise<void> {
   const connector = asAppRole(ownerUrl, await rotateAppRolePassword(ownerUrl));
 
   if (local) {
-    // wrangler dev reads CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_<BINDING>
+    // npm run dev reads CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_<BINDING>
     // for each Hyperdrive binding and connects straight to that database.
     const key = `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_${binding}`;
     const existing = existsSync(".env") ? readFileSync(".env", "utf8") : "";
@@ -112,14 +135,16 @@ async function main(): Promise<void> {
 
   // learn-mcp-step-09 for the shared database, learn-mcp-step-09-tenant-bigretail for a dedicated one.
   const name = tenantName ? `learn-mcp-${branch}-${tenantProjectName(binding).replace(/^learn-mcp-/, "")}` : `learn-mcp-${branch}`;
-  // --caching-disabled: Hyperdrive must never answer a query from its cache.
-  // A cached answer was computed for whichever company was set when it ran
-  // (book lesson 19.9), and a cache that can't see that setting would hand it
-  // to the next caller, whoever they are.
-  const out = wrangler("hyperdrive", "create", name, `--connection-string=${connector}`, "--caching-disabled");
-  const id = /\b([0-9a-f]{32})\b/.exec(out)?.[1];
-  console.log(out.replace(connector, "<connection string hidden>"));
-  console.log(id ? `Hyperdrive config ${name} created. Its id: ${id}` : "Created. Copy the id from the output above.");
+  // One file per config (hyperdrive-learn-mcp-step-09.json, ...), so the
+  // shared and the dedicated databases' requests can wait side by side.
+  const file = `hyperdrive-${name}.json`;
+  writeFileSync(file, JSON.stringify(hyperdriveRequest(name, connector), null, 2), { mode: 0o600 });
+  console.log(
+    `Set a new password for ${APP_ROLE} and wrote the request for Hyperdrive config ${name} to ${file} (git-ignored).\n` +
+      "Now run this yourself, in your own terminal, in this step's folder (bash):\n\n" +
+      `  npx cf hyperdrive create --body "$(cat ${file})" && rm ${file}\n\n` +
+      `Then give your agent only the id it prints, for ${binding} in cloudflare.config.ts.`,
+  );
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

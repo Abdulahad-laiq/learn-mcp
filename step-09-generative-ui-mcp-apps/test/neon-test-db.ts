@@ -22,7 +22,7 @@ export interface TestDatabase {
   /** The connector role, as the Worker has it, behind the Hyperdrive binding. */
   connectorUrl: string;
   /**
-   * One database per HYPERDRIVE_TENANT_* binding in wrangler.jsonc: the
+   * One database per HYPERDRIVE_TENANT_* binding in cloudflare.config.ts: the
    * dedicated tier. In tests they are extra databases on the same throwaway
    * branch (CREATE DATABASE), not extra Neon projects, so a run stays fast and
    * cleans up with the branch. Same migrations, same connector role.

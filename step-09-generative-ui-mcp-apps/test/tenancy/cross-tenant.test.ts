@@ -74,6 +74,8 @@ function attempts(me: Company, other: Company): Record<string, Record<string, un
       { description: "something for keeping vaccines cold", ...smuggle },
       { description: `the ${other.marker} cold box`, ...smuggle },
     ],
+    // Step 09: the order form's catalog, including a draft naming the other company's customer.
+    open_order_form: [{ ...smuggle }, { customer: `${other.marker} ${other.label === "B" ? "Retail" : "Traders"}`, ...smuggle }],
   };
 }
 
@@ -228,9 +230,13 @@ async function rawRpc(method: string, params: Record<string, unknown> = {}): Pro
   return { ok: response.status === 200 && parsed.result !== undefined && !parsed.error, status: response.status, result: parsed.result, body };
 }
 
+const WIDGET_URIS = ["ui://stockroom/order-form.html", "ui://stockroom/orders-table.html", "ui://stockroom/sales-chart.html"];
+
 describe("resources, prompts and their URIs", () => {
-  // Step 5 replaced the notes resources and prompt with sales tools, so this
-  // server lists none. Guessing the old URIs, or new ones, must reach nothing.
+  // Step 5 replaced the notes resources and prompt with sales tools. Since
+  // step 09 the only resources are the three widget screens (ui://), which
+  // are the same for everyone and hold no data. Guessing other URIs must
+  // reach nothing.
   const guesses = (other: Company) => [
     `notes://${other.orgId}/latest`,
     `note://org:${other.orgId}:notes:1`,
@@ -244,9 +250,18 @@ describe("resources, prompts and their URIs", () => {
     useToken(me.owner.token);
     for (const method of ["resources/list", "resources/templates/list", "prompts/list"]) {
       const reply = await rawRpc(method);
-      // Either the method isn't offered, or the list is empty.
-      if (reply.ok) expect(Object.values(reply.result ?? {}).filter(Array.isArray).flat(), method).toEqual([]);
+      const listed = reply.ok ? (Object.values(reply.result ?? {}).filter(Array.isArray).flat() as { uri?: string }[]) : [];
+      // Either the method isn't offered, or it lists only the widget screens.
+      if (method === "resources/list") expect(listed.map((r) => r.uri).sort(), method).toEqual(WIDGET_URIS);
+      else expect(listed, method).toEqual([]);
       expectNoLeak(reply.body, other, `${label}: ${method}`);
+    }
+    for (const uri of WIDGET_URIS) {
+      // The screens hold no company's data: that comes only with each tool result.
+      const reply = await rawRpc("resources/read", { uri });
+      expect(reply.ok, uri).toBe(true);
+      expectNoLeak(reply.body, other, `${label}: resources/read ${uri}`);
+      expectNoLeak(reply.body, me, `${label}: resources/read ${uri} (own data)`);
     }
     for (const uri of guesses(other)) {
       const reply = await rawRpc("resources/read", { uri });

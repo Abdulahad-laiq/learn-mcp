@@ -38,7 +38,9 @@ export function registerCreateOrder(server: McpServer): void {
         "which stays on the order even if the price changes later. The order number is assigned automatically. " +
         "Customer and product names must already exist; if one doesn't, the error lists close matches. " +
         "This adds data and is NOT idempotent: calling it twice creates two orders, so after any error that is not a validation " +
-        "message, check list_orders before trying again. Confirm the customer, products and quantities with the user before calling.",
+        "message, check list_orders before trying again. Confirm the customer, products and quantities with the user before calling. " +
+        "When the user would rather fill the order in themselves, or hasn't named everything yet, use open_order_form instead; " +
+        "its form calls this tool when they submit.",
       inputSchema: CreateOrderInput,
       outputSchema: CreateOrderOutput,
       // It writes (not read-only) but only adds a row; nothing is overwritten or deleted.

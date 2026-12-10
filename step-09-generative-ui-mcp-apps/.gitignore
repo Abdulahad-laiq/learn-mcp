@@ -5,3 +5,8 @@
 .env
 
 .dev.vars
+# Hyperdrive requests with the connector role password (npm run db:app-role:step)
+hyperdrive*.json
+
+# Built widgets (npm run build:widgets), made fresh before dev, test and deploy
+widgets/dist/

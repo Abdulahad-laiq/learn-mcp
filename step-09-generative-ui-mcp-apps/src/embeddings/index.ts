@@ -8,7 +8,7 @@ export { TEST_EMBEDDING_MODEL } from "./test-embedder.ts";
 const BATCH = 50;
 
 /**
- * The real model, bge-m3, through the Worker's AI binding (wrangler.jsonc).
+ * The real model, bge-m3, through the Worker's AI binding (cloudflare.config.ts).
  * The binding carries the account and the permission, so the Worker holds
  * no API token.
  */
@@ -34,6 +34,6 @@ export function workersAiEmbedder(ai: Ai): Embedder {
  */
 export function embedderFor(env: { AI?: Ai; EMBEDDINGS?: string }): Embedder {
   if (env.EMBEDDINGS === "test") return testEmbedder;
-  if (!env.AI) throw new EmbeddingError("The AI binding is missing from wrangler.jsonc, so nothing can be embedded.");
+  if (!env.AI) throw new EmbeddingError("The AI binding is missing from cloudflare.config.ts, so nothing can be embedded.");
   return workersAiEmbedder(env.AI);
 }

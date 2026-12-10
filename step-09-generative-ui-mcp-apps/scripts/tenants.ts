@@ -1,7 +1,7 @@
 // Where every tenant database is, for the scripts on your machine.
 //
 // The Worker finds a dedicated company's database through a Hyperdrive
-// binding named HYPERDRIVE_TENANT_<NAME> in wrangler.jsonc. The scripts find
+// binding named HYPERDRIVE_TENANT_<NAME> in cloudflare.config.ts. The scripts find
 // the same database in Neon by a naming rule, so no account-specific IDs need
 // to be committed:
 //
@@ -16,15 +16,17 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const WRANGLER_CONFIG = join(dirname(fileURLToPath(import.meta.url)), "..", "wrangler.jsonc");
+const CF_CONFIG = join(dirname(fileURLToPath(import.meta.url)), "..", "cloudflare.config.ts");
 
 /** HYPERDRIVE_TENANT_ plus capitals, digits and underscores: the same rule as src/tenant/route.ts. */
 export const TENANT_BINDING = /^HYPERDRIVE_TENANT_[A-Z0-9_]+$/;
 
-/** The HYPERDRIVE_TENANT_* bindings declared in wrangler.jsonc, in file order. */
-export function tenantBindings(config: string = readFileSync(WRANGLER_CONFIG, "utf8")): string[] {
-  // A plain search rather than a JSONC parser: binding names can't contain quotes.
-  return [...config.matchAll(/"binding"\s*:\s*"(HYPERDRIVE_TENANT_[A-Z0-9_]+)"/g)].map((m) => m[1]!);
+/** The HYPERDRIVE_TENANT_* bindings declared in cloudflare.config.ts, in file order. */
+export function tenantBindings(config: string = readFileSync(CF_CONFIG, "utf8")): string[] {
+  // A plain search rather than loading the config: each binding is a key such
+  // as `HYPERDRIVE_TENANT_BIGRETAIL: bindings.hyperdrive(`, and a name can't
+  // contain anything but capitals, digits and underscores.
+  return [...config.matchAll(/\b(HYPERDRIVE_TENANT_[A-Z0-9_]+)\s*:\s*bindings\.hyperdrive\(/g)].map((m) => m[1]!);
 }
 
 /** HYPERDRIVE_TENANT_BIG_RETAIL -> learn-mcp-tenant-big-retail */

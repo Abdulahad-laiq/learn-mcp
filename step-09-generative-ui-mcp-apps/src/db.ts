@@ -17,7 +17,7 @@ export type TenantScope = Pick<TenantContext, "orgId"> & Partial<Pick<TenantCont
 // One place turns a company into a database connection:
 //   shared tier     the shared Neon database, through the HYPERDRIVE binding
 //   dedicated tier  the company's own Neon database, through its own
-//                   HYPERDRIVE_TENANT_* binding (wrangler.jsonc)
+//                   HYPERDRIVE_TENANT_* binding (cloudflare.config.ts)
 // Both get the same migrations and the same row-level security, and both run
 // the work through forTenant() below, so a tool can't tell which one it got,
 // and a routing mistake still meets the row policies.
@@ -98,7 +98,7 @@ export async function forTenant<T>(ctx: TenantScope, work: (db: Client) => Promi
 /**
  * One structured log line per tenant transaction: which company, which tier
  * and which Hyperdrive binding (so which Neon database) it went to. It goes to
- * Workers Logs (observability in wrangler.jsonc) and `wrangler tail`, never
+ * Workers Logs (observability in cloudflare.config.ts) and `npx cf observability tail`, never
  * to the model: tool replies don't reveal the tier. Company first, per the
  * naming rule; no user data, no SQL, no connection string.
  */

@@ -94,7 +94,7 @@ async function databaseFor(orgId: string, branch: string | undefined): Promise<{
   if (!route || route.tier === "shared") return { url: sharedUrl, where: `the shared database (${branch ?? "dev branch"})` };
   const binding = String(route.database_binding);
   if (!branch) throw new Error(`This company is on the dedicated tier (${binding}). Pass --branch (npm run embed:step, or --branch step-09-dev) so the script can reach its own database.`);
-  if (!tenantBindings().includes(binding)) throw new Error(`${binding} is not declared in wrangler.jsonc.`);
+  if (!tenantBindings().includes(binding)) throw new Error(`${binding} is not declared in cloudflare.config.ts.`);
   return { url: neonConnectionString(branch, { projectId: tenantProjectId(binding) }), where: `${binding}'s own database (${branch})` };
 }
 

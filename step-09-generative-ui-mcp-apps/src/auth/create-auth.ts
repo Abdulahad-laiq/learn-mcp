@@ -10,7 +10,7 @@ export interface AuthConfig {
   database?: BetterAuthOptions["database"];
   /** Where this Worker is served, e.g. https://learn-mcp-step-09.<you>.workers.dev */
   baseURL: string;
-  /** Signs session cookies and the OAuth query. From .dev.vars or `wrangler secret put`. */
+  /** Signs session cookies and the OAuth query. From .dev.vars, or `npx cf workers secrets update BETTER_AUTH_SECRET` (run by you). */
   secret: string;
 }
 
