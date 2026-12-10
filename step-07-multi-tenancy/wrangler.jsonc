@@ -1,0 +1,81 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	// Each step deploys as its own Worker, so earlier steps stay live while graded.
+	"name": "learn-mcp-step-07",
+	"main": "src/index.ts",
+	// Today's date in UTC. No nodejs_compat flag: Node.js compatibility is on
+	// by default for compatibility dates from 2026-08-04.
+	"compatibility_date": "2026-12-09",
+	// Where this Worker is served. Better Auth builds its issuer, its redirects
+	// and the /mcp audience from it. .dev.vars overrides it for npm run dev.
+	"vars": {
+		"BETTER_AUTH_URL": "https://learn-mcp-step-07.nafees-banquet123.workers.dev"
+	},
+	// Better Auth imports "zod/v4" while the MCP SDK and our code import "zod".
+	// Without this, the bundle holds two copies of Zod and the Worker stops at
+	// startup with "ZodLazy is not a constructor". One copy for everyone.
+	"alias": {
+		"zod/v4": "zod"
+	},
+	// A cache, never a source of truth: each company's settings are copied
+	// here from Neon under org:<orgId>:settings (src/company/settings.ts), and
+	// cleared when an admin changes them. Created with:
+	//   npx wrangler kv namespace create learn-mcp-step-07-cache
+	"kv_namespaces": [
+		{
+			"binding": "CACHE",
+			"id": "0029f69d27f94f04acdb194eac4a201b"
+		}
+	],
+	"observability": {
+		"enabled": true
+	},
+	// Better Auth's own database: users, sessions, OAuth clients, consents and
+	// companies. Auth data only; business data never goes here.
+	// Created with:
+	//   npx wrangler d1 create learn-mcp-step-07-auth
+	// Local dev and tests use a local SQLite copy, not this one.
+	"d1_databases": [
+		{
+			"binding": "AUTH_DB",
+			"database_name": "learn-mcp-step-07-auth",
+			"database_id": "54e2397d-c2e3-4c25-b2a3-c8391e3888d7",
+			// Better Auth's generated SQL files (step 4). The Neon business
+			// schema has its own migrations in db/migrations/.
+			"migrations_dir": "migrations"
+		}
+	],
+	// The business database: Neon Postgres (the step-07 branch) reached through
+	// Hyperdrive, which keeps a pool of connections to Neon warm near the Worker.
+	// The binding carries the connection details, so no connection string lives
+	// in this file or in a secret. The config was created with:
+	//   npm run db:app-role:step
+	// It signs in as the least-privilege role stockroom_app (migration 0006),
+	// not the owner, and has query caching OFF: a cached answer was computed for
+	// one company, and the cache can't see which company is set (lesson 19.9).
+	// npm run dev connects straight to the step-07-dev branch instead, using
+	// CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE in .env
+	// (written by npm run db:app-role).
+	//
+	// The SHARED database, for every company on the shared tier. It also holds
+	// the tenants table, which the tenant router (src/db.ts) reads to send an
+	// enterprise company to its own database instead.
+	"hyperdrive": [
+		{
+			"binding": "HYPERDRIVE",
+			"id": "b2474b5165cf449cadc24e67e8705651"
+		},
+		// One binding per enterprise ("dedicated") company: its own Neon project,
+		// learn-mcp-tenant-bigretail, step-07 branch, with the same migrations
+		// (npm run db:pg:migrate:all:step). Created with
+		//   npm run db:app-role:tenant:step -- BIGRETAIL
+		// as stockroom_app, caching OFF. A company uses it only when its row in
+		// the tenants table names it (npm run tenant:set-tier:step).
+		// npm run dev reads CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_TENANT_BIGRETAIL
+		// from .env (npm run db:app-role:tenant -- BIGRETAIL).
+		{
+			"binding": "HYPERDRIVE_TENANT_BIGRETAIL",
+			"id": "8a39b14bc31c49b9b11f51e9bcfaba40"
+		}
+	]
+}

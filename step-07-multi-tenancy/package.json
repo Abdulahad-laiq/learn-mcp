@@ -1,0 +1,48 @@
+{
+  "name": "learn-mcp-step-07",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Step 07: multi-tenancy with Neon on a remote MCP server on Cloudflare Workers",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "wrangler types && tsc && tsc -p test",
+    "test": "vitest run",
+    "auth:generate": "auth generate --config auth.cli.ts --output migrations/0001_better_auth.sql --yes",
+    "db:migrate:local": "wrangler d1 migrations apply AUTH_DB --local",
+    "db:migrate:remote": "wrangler d1 migrations apply AUTH_DB --remote",
+    "db:pg:migrate": "node --env-file=.dev.vars scripts/migrate.ts",
+    "db:pg:migrate:step": "node scripts/migrate.ts --branch step-07",
+    "db:pg:migrate:all": "node scripts/migrate-all.ts --branch step-07-dev",
+    "db:pg:migrate:all:step": "node scripts/migrate-all.ts --branch step-07",
+    "db:app-role": "node --env-file=.dev.vars scripts/app-role.ts",
+    "db:app-role:step": "node scripts/app-role.ts --branch step-07",
+    "db:app-role:tenant": "node scripts/app-role.ts --branch step-07-dev --local --tenant",
+    "db:app-role:tenant:step": "node scripts/app-role.ts --branch step-07 --tenant",
+    "db:seed": "node --env-file=.dev.vars scripts/seed-my-company.ts",
+    "db:seed:step": "node scripts/seed-my-company.ts --branch step-07",
+    "tenant:set-tier": "node --env-file=.dev.vars scripts/set-tenant-tier.ts",
+    "tenant:set-tier:step": "node scripts/set-tenant-tier.ts --branch step-07"
+  },
+  "dependencies": {
+    "@better-auth/cimd": "1.7.30",
+    "@better-auth/mcp": "1.7.30",
+    "@better-auth/oauth-provider": "1.7.30",
+    "@modelcontextprotocol/server": "2.4.0",
+    "agents": "0.35.0",
+    "better-auth": "1.7.30",
+    "pg": "8.23.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.10.3",
+    "@types/node": "26.6.11",
+    "@types/pg": "8.23.1",
+    "auth": "1.7.30",
+    "neonctl": "9.15.3",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2",
+    "wrangler": "4.171.0"
+  }
+}
