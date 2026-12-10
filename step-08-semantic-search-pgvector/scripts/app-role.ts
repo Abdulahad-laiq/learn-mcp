@@ -1,0 +1,130 @@
+// Gives the connector role (stockroom_app, created by migration 0006) a
+// password, and wires the Worker to it. The owner role does this, because only
+// the owner may change another role.
+//
+//   npm run db:app-role
+//       The dev branch (OWNER_DATABASE_URL in .dev.vars). Writes the local
+//       Hyperdrive connection string for `npm run dev` to .env (git-ignored).
+//   npm run db:app-role:step
+//       The step-08 branch. Creates the Hyperdrive config for it, with query
+//       caching OFF, and prints its id for wrangler.jsonc.
+//   npm run db:app-role:tenant -- BIGRETAIL
+//       A dedicated company's database (Neon project learn-mcp-tenant-bigretail,
+//       branch step-08-dev). Writes its local connection string to .env.
+//   npm run db:app-role:tenant:step -- BIGRETAIL
+//       The same project's step-08 branch. Creates the Hyperdrive config
+//       learn-mcp-step-08-tenant-bigretail, caching OFF, for HYPERDRIVE_TENANT_BIGRETAIL.
+//
+// The password is random and is never printed or saved on its own: it travels
+// only inside the connection string handed to Hyperdrive (or written to .env
+// for local dev). Running it again rotates the password.
+
+import { execFileSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import pg from "pg";
+import { neonConnectionString } from "./migrate.ts";
+import { tenantProjectId, tenantProjectName, toBinding } from "./tenants.ts";
+
+export const APP_ROLE = "stockroom_app";
+
+/**
+ * Hyperdrive does the pooling, so it should talk to Neon's direct host, not
+ * Neon's own "-pooler" host (two poolers in a row make transactions and
+ * set_config behave in surprising ways).
+ */
+export function directHost(url: string): string {
+  return url.replace(/-pooler(?=\.)/, "");
+}
+
+/** The same database, signed in as the connector role instead of the owner. */
+export function asAppRole(ownerUrl: string, password: string): string {
+  const url = new URL(directHost(ownerUrl));
+  url.username = APP_ROLE;
+  url.password = password;
+  return url.toString();
+}
+
+/** Sets a new random password on the connector role and returns it. */
+export async function rotateAppRolePassword(ownerUrl: string, password = randomBytes(24).toString("hex")): Promise<string> {
+  const client = new pg.Client({ connectionString: ownerUrl });
+  client.on("error", (error) => console.error("Postgres connection error", error));
+  await client.connect();
+  try {
+    // ALTER ROLE can't take a $1 parameter, so the value is escaped as a
+    // literal. It is hex we generated, so there is nothing to inject.
+    await client.query(`ALTER ROLE ${APP_ROLE} PASSWORD ${client.escapeLiteral(password)}`);
+  } finally {
+    await client.end();
+  }
+  return password;
+}
+
+function wrangler(...args: string[]): string {
+  return execFileSync("npx", ["wrangler", ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
+}
+
+/**
+ * Sets one KEY=value line in .env, keeping the others, so the shared and the
+ * tenant databases' local connection strings can sit side by side.
+ */
+export function withEnvLine(existing: string, key: string, value: string): string {
+  const lines = existing.split("\n").filter((line) => line.trim() !== "" && !line.startsWith(`${key}=`));
+  return `${[...lines, `${key}=${value}`].join("\n")}\n`;
+}
+
+function option(name: string): string | undefined {
+  const at = process.argv.indexOf(`--${name}`);
+  if (at < 0) return undefined;
+  const value = process.argv[at + 1];
+  if (!value || value.startsWith("--")) throw new Error(`--${name} needs a value`);
+  return value;
+}
+
+async function main(): Promise<void> {
+  const branch = option("branch");
+  // --tenant BIGRETAIL: a dedicated company's own database (scripts/tenants.ts),
+  // instead of the shared one.
+  const tenantName = option("tenant");
+  const binding = tenantName ? toBinding(tenantName) : "HYPERDRIVE";
+  // --local: write the connection string to .env for npm run dev, instead of
+  // creating a Hyperdrive config. Without --branch (the shared dev database
+  // from .dev.vars) it is always local.
+  const local = process.argv.includes("--local") || !branch;
+  if (tenantName && !branch) throw new Error("--tenant needs --branch too, such as --branch step-08-dev --local.");
+
+  const ownerUrl = !branch
+    ? process.env.OWNER_DATABASE_URL
+    : neonConnectionString(branch, tenantName ? { projectId: tenantProjectId(binding) } : {});
+  if (!ownerUrl) throw new Error("Set OWNER_DATABASE_URL (npm run db:app-role reads it from .dev.vars) or pass --branch <name>.");
+  const connector = asAppRole(ownerUrl, await rotateAppRolePassword(ownerUrl));
+
+  if (local) {
+    // wrangler dev reads CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_<BINDING>
+    // for each Hyperdrive binding and connects straight to that database.
+    const key = `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_${binding}`;
+    const existing = existsSync(".env") ? readFileSync(".env", "utf8") : "";
+    writeFileSync(".env", withEnvLine(existing, key, connector), { mode: 0o600 });
+    console.log(`Set a new password for ${APP_ROLE} and wrote ${key} to .env for npm run dev.`);
+    return;
+  }
+
+  // learn-mcp-step-08 for the shared database, learn-mcp-step-08-tenant-bigretail for a dedicated one.
+  const name = tenantName ? `learn-mcp-${branch}-${tenantProjectName(binding).replace(/^learn-mcp-/, "")}` : `learn-mcp-${branch}`;
+  // --caching-disabled: Hyperdrive must never answer a query from its cache.
+  // A cached answer was computed for whichever company was set when it ran
+  // (book lesson 19.9), and a cache that can't see that setting would hand it
+  // to the next caller, whoever they are.
+  const out = wrangler("hyperdrive", "create", name, `--connection-string=${connector}`, "--caching-disabled");
+  const id = /\b([0-9a-f]{32})\b/.exec(out)?.[1];
+  console.log(out.replace(connector, "<connection string hidden>"));
+  console.log(id ? `Hyperdrive config ${name} created. Its id: ${id}` : "Created. Copy the id from the output above.");
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  main().catch((error: unknown) => {
+    console.error(error instanceof Error ? error.message : error);
+    process.exitCode = 1;
+  });
+}
