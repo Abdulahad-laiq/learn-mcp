@@ -82,10 +82,14 @@ Live /mcp URL: https://learn-mcp-step-08.nafees-banquet123.workers.dev/mcp
 
 | What I asked | Company A | Company B | Screenshot |
 | --- | --- | --- | --- |
-| "A shop is placing its very first order with us. Can I give them 20% off?" | No: 15% at most (Discounts, rule 1); also mentioned Credit terms, rule 1 | _(fill in)_ | `claude.png`, `chatgpt.png` |
-| "What is our policy on staff parental leave?" (must abstain) | Abstained: the sales policies don't cover it; ask your manager or HR | _(fill in)_ | `claude.png`, `chatgpt.png` |
-| "Do we sell anything for cleaning dirty dishes?" | _(fill in)_ | _(fill in)_ | |
-| "How many days does a customer have to send back unopened goods?" | _(fill in)_ | _(fill in)_ | |
+| "A shop is placing its very first order with us. Can I give them 20% off?" | No: 15% at most (Discounts, rule 1); also mentioned Credit terms, rule 1 | No: 10% at most (Discounts, rule 1, quoted) | `claude.png`, `chatgpt.png` |
+| "What is our policy on staff parental leave?" (must abstain) | Abstained: the sales policies don't cover it; ask your manager or HR | Abstained: no policy covers parental leave; ask your manager | `claude.png`, `chatgpt.png` |
+| "Do we sell anything for cleaning dirty dishes?" | Abstained: Dishwashing Liquid 750ml ranked first, but at 0.559, below the 0.6 product threshold | Same as Company A (same sample catalog) | |
+| "How many days does a customer have to send back unopened goods?" | 14 days (Returns, rule 1, 0.784) | 7 days (Returns, rule 1, 0.814) | |
+
+The first two rows come from Claude (Company A) and ChatGPT (Company B). I checked the last two rows on the deployed database by running the same search query with bge-m3 for each company.
+
+**The dishes question showed me something:** the right product ranked first, but its score (0.559) was below the product threshold of 0.6, so the tool abstained. I chose 0.6 from four questions I tried by hand, not from the question set, because the question set only measures policies. One-sentence product descriptions score close together ("a laptop with plenty of RAM" still reached the biscuits at 0.56), so one threshold can't separate every right answer from every off-topic question. The fix is to add product questions to `evals/retrieval.json` and tune the product threshold on them, the same way I tuned 0.55 for policies.
 
 ## Practice questions
 
