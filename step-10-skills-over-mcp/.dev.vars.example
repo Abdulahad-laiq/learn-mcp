@@ -1,0 +1,20 @@
+# Copy this file to .dev.vars for `npm run dev`. Never commit .dev.vars.
+# Generate the secret with: openssl rand -base64 32
+BETTER_AUTH_SECRET=replace-with-a-long-random-secret
+# The OWNER role's connection string for your dev branch, used only by the
+# scripts on your machine (migrations, seeding, db:app-role). The Worker never
+# sees it: it reaches Neon through the HYPERDRIVE binding as stockroom_app.
+# From `npx neonctl connection-string step-10-dev --pooled`. Remove
+# "&channel_binding=require" and change sslmode=require to sslmode=verify-full.
+OWNER_DATABASE_URL=postgresql://USER:PASSWORD@ep-xxxx-pooler.REGION.aws.neon.tech/neondb?sslmode=verify-full
+# After migrating, run `npm run db:app-role` once: it gives stockroom_app a
+# password and writes .env (git-ignored) so `npm run dev` can reach the dev branch.
+# Workers AI, for npm run embed (and npm run eval:retrieval later). It runs on
+# your machine and calls bge-m3 through Cloudflare's REST API. Create a token
+# with "Workers AI Read" and "Workers AI Edit" (dashboard: AI > Workers AI >
+# REST API). Deliberately NOT named CLOUDFLARE_API_TOKEN: Wrangler uses a
+# CLOUDFLARE_API_TOKEN it finds for deploys, and so does cf. The Worker itself uses its AI
+# binding and never sees this token.
+WORKERS_AI_API_TOKEN=replace-with-your-workers-ai-token
+# Your account ID: the long code after dash.cloudflare.com/ in the address bar.
+WORKERS_AI_ACCOUNT_ID=replace-with-your-account-id

@@ -75,7 +75,7 @@ A shared `monthly-sales-review` skill that guides the model through querying Neo
 
 ## Prerequisites
 
-- [Step 9](../step-09-generative-ui-mcp-apps/)
+- [Step 9](../step-10-generative-ui-mcp-apps/)
 - The tools and accounts listed in the [main README](../README.md#prerequisites)
 
 ## Build it with Claude Code
@@ -87,7 +87,7 @@ Every step is built with **Claude in a thread of your bootcamp's Claude project*
 **1. Start a new thread for this step in your bootcamp's Claude project, then copy your step 9 code into `step-10-skills-over-mcp/`.**
 
 ```text
-Copy my step-09 code into step-10-skills-over-mcp/ and set it up as a new step by following "Copying a step" in AGENTS.md, so it deploys as learn-mcp-step-10 with its own resources and my earlier steps keep working while they are graded. Before you create anything, list what you will copy, rename and create, and tell me anything I have to do by hand.
+Copy my step-10 code into step-10-skills-over-mcp/ and set it up as a new step by following "Copying a step" in AGENTS.md, so it deploys as learn-mcp-step-10 with its own resources and my earlier steps keep working while they are graded. Before you create anything, list what you will copy, rename and create, and tell me anything I have to do by hand.
 ```
 
 **2. Check the extension's current client support (see the note at the top of this page), then plan.**
@@ -311,4 +311,4 @@ Submit through your **fork**, following [SUBMITTING.md](../SUBMITTING.md). ⛔ D
 
 ---
 
-← [Step 09: Generative UI with MCP Apps](../step-09-generative-ui-mcp-apps/) · [Roadmap](../README.md#roadmap) · [Step 11: Per-User State with Durable Objects](../step-11-durable-objects/) →
+← [Step 10: Generative UI with MCP Apps](../step-10-generative-ui-mcp-apps/) · [Roadmap](../README.md#roadmap) · [Step 11: Per-User State with Durable Objects](../step-11-durable-objects/) →
