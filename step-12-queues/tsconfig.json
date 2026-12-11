@@ -1,0 +1,30 @@
+{
+  "compilerOptions": {
+    // TypeScript only type-checks; cf builds the code with Cloudflare's Vite plugin.
+    "noEmit": true,
+    "target": "es2024",
+    "lib": ["es2024"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "isolatedModules": true,
+    // The Node scripts import each other with .ts, as Node requires.
+    "allowImportingTsExtensions": true,
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    // Worker runtime and binding types come from `cf workers types` (in
+    // .cloudflare/types, included below), plus Node.js types, and Vite's
+    // for the widget HTML the Worker imports as text (?raw).
+    "types": ["node", "vite/client"]
+  },
+  "include": [
+    "src/**/*.ts",
+    "scripts/**/*.ts",
+    "evals/**/*.ts",
+    "auth.cli.ts",
+    "cloudflare.config.ts",
+    "vite.config.ts",
+    ".cloudflare/types"
+  ]
+}
