@@ -1,0 +1,22 @@
+import { exports } from "cloudflare:workers";
+import { tenantObjectName, type TenantContext } from "../tenant";
+
+// The one way to reach a user's UserState object (step 11).
+//
+// The object's name comes ONLY from the verified tenant context: the company
+// from the token and the user from the token's subject, both checked against
+// the membership table on this request (step 7). No tool input ever reaches
+// the name, so a model (or a prompt injection) can't ask for someone else's
+// draft or spend someone else's rate limit. And because the name starts with
+// the company, the same user in two companies has two separate objects.
+//
+// The class is this Worker's own export, declared in cloudflare.config.ts
+// (exports.durableObject). With cf, a Worker reaches its own Durable Objects
+// through `exports` from cloudflare:workers (ctx.exports), with no env binding.
+
+export { DRAFT_TTL_MS, MAX_DRAFT_LINES, WINDOW_MS, WRITE_LIMIT, type DraftLine, type DraftView } from "./user-state";
+
+/** The caller's own UserState object: org:<orgId>:user:<userId>. */
+export function userState(caller: Pick<TenantContext, "orgId" | "userId">) {
+  return exports.UserState.getByName(tenantObjectName(caller));
+}

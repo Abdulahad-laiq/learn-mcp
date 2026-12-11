@@ -1,0 +1,90 @@
+import { McpServer } from "@modelcontextprotocol/server";
+import { registerAddPolicyDocument } from "./tools/add-policy-document";
+import { registerAddToDraft } from "./tools/add-to-draft";
+import { registerAnswerBusinessQuestion } from "./tools/answer-business-question";
+import { registerClearDraft } from "./tools/clear-draft";
+import { registerCompareDesigns } from "./tools/compare-designs";
+import { registerCreateOrder } from "./tools/create-order";
+import { registerDescribeSchema } from "./tools/describe-schema";
+import { registerFindProducts } from "./tools/find-products";
+import { registerGetCompanyPlaybook } from "./tools/get-company-playbook";
+import { registerGetCompanySettings } from "./tools/get-company-settings";
+import { registerGetSalesSummary } from "./tools/get-sales-summary";
+import { registerInviteMember } from "./tools/invite-member";
+import { registerListCompanyMembers } from "./tools/list-company-members";
+import { registerListMyCompanies } from "./tools/list-my-companies";
+import { registerListOrders } from "./tools/list-orders";
+import { registerOpenOrderForm } from "./tools/open-order-form";
+import { registerRemoveMember } from "./tools/remove-member";
+import { registerSearchSalesPolicy } from "./tools/search-sales-policy";
+import { registerSubmitDraft } from "./tools/submit-draft";
+import { registerUpdateCompanyPlaybook } from "./tools/update-company-playbook";
+import { registerUpdateCompanySettings } from "./tools/update-company-settings";
+import { registerViewDraft } from "./tools/view-draft";
+import { registerSkills } from "./skills";
+import { registerWidgetResources } from "./widgets/resources";
+
+/**
+ * The factory the handler calls on every request. It builds a brand-new
+ * McpServer and registers the tools, so no two requests ever share a server
+ * or anything that was set while answering one of them. Business data lives
+ * in Neon Postgres (see db.ts) and sign-in data in D1, never in this object.
+ *
+ * Step 5 replaced the step 2 to 4 notes tools, resources and prompt (Workers
+ * KV) with sales data on Neon, behind three read-only tools that run only
+ * fixed SQL, scoped to the caller's company.
+ */
+export function createServer(): McpServer {
+  const server = new McpServer({
+    name: "learn-mcp-step-11",
+    version: "1.0.0",
+  });
+
+  registerDescribeSchema(server);
+  registerAnswerBusinessQuestion(server);
+  registerCompareDesigns(server);
+  registerListOrders(server);
+  registerGetSalesSummary(server);
+  registerCreateOrder(server);
+  registerListCompanyMembers(server);
+
+  // Step 07: the company itself. Which companies you're in (switching means
+  // reconnecting), its settings, and its people. Admin-only ones check the
+  // role from the tenant context on every call.
+  registerListMyCompanies(server);
+  registerGetCompanySettings(server);
+  registerUpdateCompanySettings(server);
+  registerInviteMember(server);
+  registerRemoveMember(server);
+
+  // Step 08: search by meaning (pgvector), inside the caller's company only.
+  registerSearchSalesPolicy(server);
+  registerFindProducts(server);
+  registerAddPolicyDocument(server);
+
+  // Step 09: screens in the chat (MCP Apps). list_orders shows the orders
+  // table, get_sales_summary the sales chart, and open_order_form the order
+  // form, whose Create order button calls create_order through the host.
+  registerOpenOrderForm(server);
+  registerWidgetResources(server);
+
+  // Step 10: Skills over MCP. A shared monthly-sales-review skill for every
+  // company, plus a company-playbook skill built from each company's own
+  // playbook (src/skills/). Admins edit the playbook with
+  // update_company_playbook; get_company_playbook reads it in clients that
+  // don't support the skills extension.
+  registerGetCompanyPlaybook(server);
+  registerUpdateCompanyPlaybook(server);
+  registerSkills(server);
+
+  // Step 11: a draft order built over several messages, kept in the user's own
+  // UserState Durable Object (src/state/) and submitted to Neon with the
+  // create_order logic. Every write tool also checks the user's rate limit
+  // there first (src/tools/rate-limit.ts).
+  registerAddToDraft(server);
+  registerViewDraft(server);
+  registerClearDraft(server);
+  registerSubmitDraft(server);
+
+  return server;
+}
