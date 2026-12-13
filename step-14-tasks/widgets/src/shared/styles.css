@@ -112,3 +112,23 @@ tbody tr:hover { background: var(--w-bg-muted); }
 .field label, .legend { font-size: 12px; font-weight: 600; color: var(--w-text-muted); }
 .item-row { display: grid; grid-template-columns: 1fr 90px auto; gap: 8px; align-items: end; }
 fieldset { border: 1px solid var(--w-border); border-radius: var(--w-radius); padding: 8px 10px 10px; margin: 0; }
+
+/* Report status */
+.report { border: 1px solid var(--w-border); border-radius: var(--w-radius); padding: 10px 12px; margin: 8px 0; }
+.report h2 { font-size: 14px; margin: 0; }
+.chip { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.chip.run { background: var(--w-accent-bg); color: var(--w-accent); }
+.chip.ok { background: var(--w-success-bg); color: var(--w-success); }
+.chip.warn { background: var(--w-bg-muted); color: var(--w-text-muted); }
+.chip.bad { background: var(--w-danger-bg); color: var(--w-danger); }
+.progress { background: var(--w-bg-muted); border-radius: 4px; height: 8px; margin: 6px 0 2px; overflow: hidden; }
+.progress > span { display: block; height: 100%; width: 40%; border-radius: 4px; background: var(--w-accent); animation: report-progress 1.4s ease-in-out infinite; }
+@keyframes report-progress {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+/* A moving bar can make some people unwell: show a still, faint one instead. */
+@media (prefers-reduced-motion: reduce) {
+  .progress > span { animation: none; width: 100%; opacity: 0.4; }
+}
+.report-tables { display: grid; gap: 10px; margin-top: 8px; }

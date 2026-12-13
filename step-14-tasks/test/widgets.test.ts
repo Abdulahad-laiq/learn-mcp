@@ -14,6 +14,7 @@ const LINKS = {
   list_orders: "ui://stockroom/orders-table.html",
   get_sales_summary: "ui://stockroom/sales-chart.html",
   open_order_form: "ui://stockroom/order-form.html",
+  get_report_status: "ui://stockroom/task-status.html",
 } as const;
 
 interface ListedTool {
@@ -38,7 +39,7 @@ beforeAll(async () => {
 }, SLOW);
 
 describe("which tool shows which screen", () => {
-  it("links the table, chart and form tools to their ui:// resources, and nothing else", async () => {
+  it("links the table, chart, form and report-status tools to their ui:// resources, and nothing else", async () => {
     useToken(ayesha.token);
     const { tools } = (await rpc<{ tools: ListedTool[] }>("tools/list")).result;
     for (const [name, uri] of Object.entries(LINKS)) {

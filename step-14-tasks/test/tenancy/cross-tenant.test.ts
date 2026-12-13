@@ -266,7 +266,7 @@ async function rawRpc(method: string, params: Record<string, unknown> = {}): Pro
   return { ok: response.status === 200 && parsed.result !== undefined && !parsed.error, status: response.status, result: parsed.result, body };
 }
 
-const WIDGET_URIS = ["ui://stockroom/order-form.html", "ui://stockroom/orders-table.html", "ui://stockroom/sales-chart.html"];
+const WIDGET_URIS = ["ui://stockroom/order-form.html", "ui://stockroom/orders-table.html", "ui://stockroom/sales-chart.html", "ui://stockroom/task-status.html"];
 
 describe("resources, prompts and their URIs", () => {
   // Step 5 replaced the notes resources and prompt with sales tools. Since
