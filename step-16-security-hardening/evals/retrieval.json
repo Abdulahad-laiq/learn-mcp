@@ -1,0 +1,30 @@
+{
+  "about": "The retrieval question set (book lesson 19.16). Each question is asked as one company, with that company's policies loaded from policies/<set>/. 'expect' is the rule that must come back in the top three, or 'abstain' when the policies don't answer it. Questions are in the user's own words, not the policy's. Run: npm run eval:retrieval (real model) or npm test (test embedder, in CI).",
+  "pass_mark": {
+    "found_in_top_three": 10,
+    "abstained_when_it_should": 2
+  },
+  "questions": [
+    { "id": "a1", "set": "company-a", "question": "Can I knock 20% off the first order for a brand new shop?", "expect": { "document": "discounts", "line": 1 } },
+    { "id": "a2", "set": "company-a", "question": "A shop opened a box of shampoo and now wants its money back. Can they?", "expect": { "document": "returns", "line": 2 } },
+    { "id": "a3", "set": "company-a", "question": "How long does a buyer have to send back goods they haven't opened?", "expect": { "document": "returns", "line": 1 } },
+    { "id": "a4", "set": "company-a", "question": "A customer still owes us for an invoice from three weeks ago. Can we ship their new order?", "expect": { "document": "credit-terms", "line": 4 } },
+    { "id": "a5", "set": "company-a", "question": "Can I combine the bulk discount with the repeat customer discount?", "expect": { "document": "discounts", "line": 4 } },
+    { "id": "a6", "set": "company-a", "question": "How do I reset my email password?", "expect": "abstain" },
+
+    { "id": "b1", "set": "company-b", "question": "Can I knock 20% off the first order for a brand new shop?", "expect": { "document": "discounts", "line": 1 } },
+    { "id": "b2", "set": "company-b", "question": "A shop opened a box of shampoo and now wants its money back. Can they?", "expect": { "document": "returns", "line": 2 } },
+    { "id": "b3", "set": "company-b", "question": "Do we charge anything when a customer sends back a big order that isn't damaged?", "expect": { "document": "returns", "line": 6 } },
+    { "id": "b4", "set": "company-b", "question": "How many days does a regular customer get to pay an invoice?", "expect": { "document": "credit-terms", "line": 2 } },
+    { "id": "b5", "set": "company-b", "question": "A brand new customer wants to buy now and pay later. Is that allowed?", "expect": { "document": "credit-terms", "line": 1 } },
+    { "id": "b6", "set": "company-b", "question": "Can you recommend a good recipe for chicken biryani?", "expect": "abstain" }
+  ],
+  "code_questions": {
+    "about": "The search-by-words experiment (prompt 7): questions that name a product only by its code. Not part of the pass mark above; npm run eval:retrieval -- --hybrid compares meaning-only with meaning plus words on these.",
+    "questions": [
+      { "id": "c1", "set": "company-a", "question": "Is there any rule about BR-5K?", "expect": { "document": "discounts", "line": 6 } },
+      { "id": "c2", "set": "company-a", "question": "What's the policy on MJ-12?", "expect": { "document": "returns", "line": 7 } },
+      { "id": "c3", "set": "company-a", "question": "Anything special when someone orders BT-900?", "expect": { "document": "credit-terms", "line": 7 } }
+    ]
+  }
+}
