@@ -1,0 +1,33 @@
+# Copy this file to .dev.vars for `npm run dev`. Never commit .dev.vars.
+# Generate the secret with: openssl rand -base64 32
+BETTER_AUTH_SECRET=replace-with-a-long-random-secret
+# Step 16: seals the confirmations of destructive tools. Another, different
+# random value, also from: openssl rand -base64 32
+CONFIRMATION_SECRET=replace-with-another-long-random-secret
+# The OWNER role's connection string for your dev branch, used only by the
+# scripts on your machine (migrations, seeding, db:app-role). The Worker never
+# sees it: it reaches Neon through the HYPERDRIVE binding as stockroom_app.
+# From `npx neonctl connection-string step-17 --pooled`. Remove
+# "&channel_binding=require" and change sslmode=require to sslmode=verify-full.
+OWNER_DATABASE_URL=postgresql://USER:PASSWORD@ep-xxxx-pooler.REGION.aws.neon.tech/neondb?sslmode=verify-full
+# After migrating, run `npm run db:app-role` once: it gives stockroom_app a
+# password and writes .env (git-ignored) so `npm run dev` can reach the dev branch.
+# Workers AI, for npm run embed (and npm run eval:retrieval later). It runs on
+# your machine and calls bge-m3 through Cloudflare's REST API. Create a token
+# with "Workers AI Read" and "Workers AI Edit" (dashboard: AI > Workers AI >
+# REST API). Deliberately NOT named CLOUDFLARE_API_TOKEN: Wrangler uses a
+# CLOUDFLARE_API_TOKEN it finds for deploys, and so does cf. The Worker itself uses its AI
+# binding and never sees this token.
+WORKERS_AI_API_TOKEN=replace-with-your-workers-ai-token
+# Your account ID: the long code after dash.cloudflare.com/ in the address bar.
+WORKERS_AI_ACCOUNT_ID=replace-with-your-account-id
+# Step 17, optional: the automated eval (npm run evals). A Claude API key
+# (platform.claude.com, needs API credits; a claude.ai plan doesn't include
+# them), and a read-only access token for a test user of the deployed server,
+# which `npm run eval:token` gets and saves here for you. Without a key, npm run
+# evals says so and stops; the full manual pass (evals/manual-pass.md) replaces it.
+ANTHROPIC_API_KEY=
+EVAL_MCP_TOKEN=
+# Which Claude model npm run evals uses. Haiku costs about $0.06 a run; use claude-opus-5-5
+# (about $2.20 a run) for the final result, since it chooses tools best.
+EVAL_MODEL=claude-haiku-5-5

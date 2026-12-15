@@ -1,0 +1,61 @@
+# Step 17's checks, on every push and pull request that touches the step:
+# the type check, the architecture check and the tests (the tests run in the
+# Workers runtime, against a throwaway Neon branch made for the run).
+#
+# Setup on github.com (your fork → Settings → Secrets and variables → Actions):
+#   Secrets   tab: NEON_API_KEY     a Neon API key (Neon console → Account
+#                                   settings → API keys). Never commit it.
+#   Variables tab: NEON_PROJECT_ID  the project in step-17's .neon file
+#                  NEON_ORG_ID      the orgId in the same file
+# Without NEON_API_KEY the tests are skipped with a warning on the run's
+# summary, and the type and architecture checks still run. A skip is not a pass.
+
+name: step-17
+
+on:
+  push:
+    paths: ["step-17-testing-and-observability/**", ".github/workflows/step-17.yml"]
+  pull_request:
+    paths: ["step-17-testing-and-observability/**", ".github/workflows/step-17.yml"]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: step-17-testing-and-observability
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: step-17-testing-and-observability/package-lock.json
+      - run: npm ci
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Architecture check (ARCHITECTURE.md)
+        run: npm run check:architecture
+
+      - name: Tests (Workers runtime, Neon)
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+          NEON_ORG_ID: ${{ vars.NEON_ORG_ID }}
+        run: |
+          if [ -z "$NEON_API_KEY" ] || [ -z "$NEON_PROJECT_ID" ]; then
+            msg="Tests SKIPPED: the NEON_API_KEY secret or the NEON_PROJECT_ID variable is not set, so there is no Neon database to test against. See the top of .github/workflows/step-17.yml."
+            echo "::warning title=Tests skipped::$msg"
+            echo "### ⚠️ $msg" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          # .neon is git-ignored (it is account-specific), so write it for this run.
+          printf '{"projectId":"%s","orgId":"%s"}\n' "$NEON_PROJECT_ID" "$NEON_ORG_ID" > .neon
+          npm test
