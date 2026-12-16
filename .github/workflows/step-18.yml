@@ -41,6 +41,9 @@ name: step-18
 
 on:
   push:
+    # Branches only: pushing a tag (step-NN-done) starts no run, so a tag
+    # never doubles the test runs (each one needs a Neon branch).
+    branches: ["**"]
     paths: ["step-18-deploy-and-test/**", ".github/workflows/step-18.yml"]
   pull_request:
     paths: ["step-18-deploy-and-test/**", ".github/workflows/step-18.yml"]

@@ -14,6 +14,9 @@ name: step-17
 
 on:
   push:
+    # Branches only: pushing a tag (step-NN-done) starts no run, so a tag
+    # never doubles the test runs (each one needs a Neon branch).
+    branches: ["**"]
     paths: ["step-17-testing-and-observability/**", ".github/workflows/step-17.yml"]
   pull_request:
     paths: ["step-17-testing-and-observability/**", ".github/workflows/step-17.yml"]
