@@ -61,13 +61,21 @@ Why one drop is allowed on choice: the model can flip one borderline prompt betw
 
 The connector run needs a signed-in user. In CI, `scripts/eval-sign-in.ts` signs a staging test account in with no browser and gets a fresh read-only token on each run. Cost: about $0.06 per merge to main, capped at $0.75.
 
-**Still to set up on GitHub** (Settings, by hand):
+**Set up on GitHub (by hand):** the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, the `staging` environment with `ANTHROPIC_API_KEY`, `EVAL_USER_EMAIL` and `EVAL_USER_PASSWORD`, and the `production` environment with me as its required reviewer. The step 17 Neon secrets are repository-wide, so the tests reuse them. The eval account is a staging-only test account with its own password.
 
-- **Secrets:** `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
-- **Environment `staging`:** `ANTHROPIC_API_KEY`, `EVAL_USER_EMAIL` and `EVAL_USER_PASSWORD`.
-- **Environment `production`:** me as the required reviewer.
+**First automated release (CI and CD), 2026-12-16:** run step-18 #3 on main, commit `4bd36ce`, all 6 jobs green in 26 min 13 s.
 
-Until these are set, the pipeline's checks run but a release stops.
+| Job | Result |
+| --- | --- |
+| `check` (19 min 45 s) | Type check, architecture, secrets, and the tests: 34 of 34 files, **429 of 429** passing |
+| `build` (staging, production) | Both built once |
+| `deploy-staging` (27 s) | Staging updated from the build |
+| `evals` (1 min 56 s) | Eval gate passed against staging |
+| `deploy-production` (26 s) | Waited for my approval, then deployed the same build to production. `/mcp` still answers 401 without a token |
+
+Screenshots: `github-CI.png` (the workflow runs) and `github-CD.png` (the pipeline graph, test report and my production approval).
+
+**What I fixed on the way.** Pushing the commit and the `step-18-done` tag together started duplicate runs. Each test run needs a temporary Neon branch, and the free plan's 10-branch limit was hit, so the extra runs failed in 30 seconds. Both workflows now run on branch pushes only (`branches: ["**"]`), so a tag starts no run. I deleted the failed runs that came from it.
 
 ## Testing
 
@@ -131,4 +139,4 @@ I answered all 15 practice questions, then checked the key and studied the conce
 
 - **What I learned:** Staging and production are two separate servers, not two names for one. Each has its own address, sign-in database, data and secrets, so a client needs a separate connector for each, and a test account on staging doesn't exist on production. One config file with a switch on the mode builds both. Building once and deploying that exact build (`--prebuilt`) means what I tested is what goes live. A release gate turns the evals into a rule: production waits until the pass rate holds and I approve.
 - **What was hard and how I got past it:** Claude kept answering from my older step 16, 17 and 15 servers. I had more than 15 Stockroom connectors with the same tools, so I switched off every one except step 18. "1 failed" looked like a bug, but it was the confirmation step working. Production had none of my staging accounts, so I signed up again there. The first deploy of each Worker needs its secrets, so I ran that one command in my own terminal with the secrets file, and Claude never saw the values.
-- **What I will learn next on my own:** Setting up the GitHub secrets and environments so a merge to main really deploys staging, runs the eval gate and waits for my approval. Then I'll watch the first automated release end to end and practise a rollback with `cf` versions.
+- **What I will learn next on my own:** I set up the GitHub secrets and environments and watched the first automated release go from tests to staging, the eval gate and my approval to production. Next I'll practise a rollback with `cf` versions, and make the test run faster so a release takes less than 26 minutes.

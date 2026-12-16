@@ -58,6 +58,8 @@ Load and cost under many users, a client changing how it renders widgets, and a 
 
 **The eval gate.** `evals/baseline.json` holds the recorded Haiku result (27 of 30 right tool, widgets 7 of 7, connector 6 of 6). The release stops if the choice count falls by more than 1 (one prompt can flip between two runs of the same code), or if any widget or connector check fails (a customer would see that). It also stops if the run used another model, or if the eval set changed without the baseline. Raise the baseline after a better run is reviewed. Never lower it just to let a release through.
 
+**Pipeline triggers.** It runs on branch pushes, pull requests and by hand, never on a tag push: a tag pushed with its commit used to start a second run, and two test runs at once can use up Neon's free 10 branches. The first full release (check, both builds, staging, evals, approved production) passed on 2026-12-16.
+
 **What CI covers, and what it doesn't.**
 - Covered: the choice-only run (30 prompts) and the connector run (6 read-only prompts that really call staging's tools). CI signs a staging test account in with no browser (`scripts/eval-sign-in.ts`) and gets a fresh read-only token each run, so no token expires between runs.
 - Not covered: widgets as they render in Claude and ChatGPT, write tools really running, and confirmations. These stay in the manual pass (`evals/manual-pass.md`).
