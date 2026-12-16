@@ -1,0 +1,7 @@
+{
+  "about": "The release gate's floor (npm run evals:gate). Recorded from the step 17 run on 2026-12-15 with claude-haiku-5-5 against the step 17 server (evals/results.md in step 17): 27 of 30 chose a right tool, widgets right in 7 of 7, connector run 6 of 6. A release is blocked when a count falls by more than its allowedDrop. Raise a baseline after a better run is reviewed; never lower one just to let a release through.",
+  "model": "claude-haiku-5-5",
+  "choice": { "right": 27, "total": 30, "allowedDrop": 1 },
+  "widgets": { "right": 7, "total": 7, "allowedDrop": 0 },
+  "connector": { "right": 6, "total": 6, "allowedDrop": 0 }
+}

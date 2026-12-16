@@ -1,0 +1,229 @@
+# Step 18's pipeline: checks on every push, then a gated release from main.
+#
+#   every push and pull request   check: type check, architecture check, secret
+#                                 check and the tests (Workers runtime, against a
+#                                 throwaway Neon branch made for the run)
+#   a push or merge to main       build: `cf build` ONCE per environment, kept
+#                                 as an artifact
+#                                 deploy-staging: that build, `cf deploy --prebuilt`
+#                                 evals: the step 17 eval script against STAGING;
+#                                 the release stops if the pass rate drops below
+#                                 evals/baseline.json (npm run evals:gate)
+#                                 deploy-production: waits for your approval, then
+#                                 deploys the production build made in the same
+#                                 run, `cf deploy --prebuilt` (no rebuild)
+#
+# Pull requests and other branches only run the checks: nothing deploys.
+#
+# Setup on github.com (your fork → Settings):
+#   Secrets and variables → Actions
+#     Secrets   tab: NEON_API_KEY           a Neon API key (for the tests)
+#                    CLOUDFLARE_API_TOKEN   an "Edit Cloudflare Workers" API token
+#                                           for your SECOND Cloudflare account
+#                    CLOUDFLARE_ACCOUNT_ID  that account's ID
+#     Variables tab: NEON_PROJECT_ID, NEON_ORG_ID (from step-18's .neon file)
+#   Environments
+#     staging       environment secrets: ANTHROPIC_API_KEY (a Claude API key),
+#                   EVAL_USER_EMAIL and EVAL_USER_PASSWORD (a TEST account on
+#                   staging, member of a company with seeded data; never a real
+#                   person's account). Deployment branches: main only.
+#     production    Required reviewers: you. That is the manual approval.
+#                   Deployment branches: main only.
+#
+# Never commit any of these. Worker secrets (BETTER_AUTH_SECRET,
+# CONFIRMATION_SECRET) are not in CI: each Worker got them at its first deploy
+# from your machine, and every new version keeps them.
+#
+# Cost per merge to main: one Haiku eval run, about $0.06 (capped by
+# EVAL_MAX_COST at $0.75). Pushes to other branches and pull requests cost nothing.
+
+name: step-18
+
+on:
+  push:
+    paths: ["step-18-deploy-and-test/**", ".github/workflows/step-18.yml"]
+  pull_request:
+    paths: ["step-18-deploy-and-test/**", ".github/workflows/step-18.yml"]
+  # A manual rerun of the whole pipeline (Actions tab → step-18 → Run workflow).
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: step-18-deploy-and-test
+
+env:
+  # A release runs only from main, and never for a pull request.
+  RELEASE: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+      - run: npm ci
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Architecture check (ARCHITECTURE.md)
+        run: npm run check:architecture
+
+      - name: Secret check (no secrets file or value committed)
+        run: npm run check:secrets
+
+      - name: Tests (Workers runtime, Neon)
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+          NEON_ORG_ID: ${{ vars.NEON_ORG_ID }}
+        run: |
+          if [ -z "$NEON_API_KEY" ] || [ -z "$NEON_PROJECT_ID" ]; then
+            msg="Tests SKIPPED: the NEON_API_KEY secret or the NEON_PROJECT_ID variable is not set, so there is no Neon database to test against. See the top of .github/workflows/step-18.yml."
+            echo "::warning title=Tests skipped::$msg"
+            echo "### ⚠️ $msg" >> "$GITHUB_STEP_SUMMARY"
+            # A skip is not a pass: on main it would let an untested build out.
+            if [ "$RELEASE" = "true" ]; then echo "::error::No release without tests."; exit 1; fi
+            exit 0
+          fi
+          # .neon is git-ignored (it is account-specific), so write it for this run.
+          printf '{"projectId":"%s","orgId":"%s"}\n' "$NEON_PROJECT_ID" "$NEON_ORG_ID" > .neon
+          npm test
+
+  # Build once per environment. A build bakes in its environment's bindings
+  # (cloudflare.config.ts, a switch on mode), so staging and production each
+  # get one; both come from the same commit, after the same checks.
+  build:
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        mode: [staging, production]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+      - run: npm ci
+      - name: Build once (cf build --mode ${{ matrix.mode }})
+        run: npm run build:${{ matrix.mode }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: build-${{ matrix.mode }}
+          path: step-18-deploy-and-test/.cloudflare/output
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy-staging:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: https://learn-mcp-step-18-staging.dev-abdulahad123.workers.dev/mcp
+    # One release at a time, so two merges never race.
+    concurrency:
+      group: step-18-release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: build-staging
+          path: step-18-deploy-and-test/.cloudflare/output
+      # cf refuses a prebuilt deploy whose recorded mode differs, so a
+      # production build can't land on staging, or the other way round.
+      - name: Deploy the staging build (no rebuild)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx cf deploy --prebuilt --mode staging --message "CI ${{ github.sha }}"
+
+  # The eval gate: the step 17 eval script against the staging Worker that was
+  # just deployed. Choice only (30 prompts) and the MCP connector run (6
+  # read-only prompts, really calling staging's tools with a read-only token).
+  evals:
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+      - run: npm ci
+      - name: Evals against staging (Claude Haiku 5.5)
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          EVAL_USER_EMAIL: ${{ secrets.EVAL_USER_EMAIL }}
+          EVAL_USER_PASSWORD: ${{ secrets.EVAL_USER_PASSWORD }}
+          EVAL_MCP_URL: https://learn-mcp-step-18-staging.dev-abdulahad123.workers.dev/mcp
+          # The baseline was recorded with Haiku: compare like with like.
+          EVAL_MODEL: claude-haiku-5-5
+          EVAL_MAX_COST: "0.75"
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ] || [ -z "$EVAL_USER_EMAIL" ]; then
+            echo "::error::ANTHROPIC_API_KEY or EVAL_USER_EMAIL is not set on the staging environment, so the evals can't run. No release without evals."
+            exit 1
+          fi
+          npm run evals
+      - name: Release gate (the pass rate may not drop)
+        run: npm run evals:gate
+      - name: Keep the eval results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-results
+          path: |
+            step-18-deploy-and-test/evals/results.md
+            step-18-deploy-and-test/evals/last-run.json
+          if-no-files-found: ignore
+          retention-days: 30
+
+  deploy-production:
+    needs: evals
+    runs-on: ubuntu-latest
+    # The approval: GitHub pauses here until a required reviewer approves.
+    environment:
+      name: production
+      url: https://learn-mcp-step-18.dev-abdulahad123.workers.dev/mcp
+    concurrency:
+      group: step-18-release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: build-production
+          path: step-18-deploy-and-test/.cloudflare/output
+      - name: Deploy the production build (no rebuild)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx cf deploy --prebuilt --mode production --message "CI ${{ github.sha }}"
