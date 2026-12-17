@@ -20,9 +20,9 @@ on:
     # Branches only: pushing a tag (step-NN-done) starts no run, so a tag
     # never doubles the test runs (each one needs a Neon branch).
     branches: ["**"]
-    paths: ["step-19-deploy-and-test/**", ".github/workflows/step-19.yml"]
+    paths: ["step-19-generative-ui-dashboard/**", ".github/workflows/step-19.yml"]
   pull_request:
-    paths: ["step-19-deploy-and-test/**", ".github/workflows/step-19.yml"]
+    paths: ["step-19-generative-ui-dashboard/**", ".github/workflows/step-19.yml"]
   # A manual rerun of the whole pipeline (Actions tab → step-19 → Run workflow).
   workflow_dispatch:
 
@@ -31,7 +31,7 @@ permissions:
 
 defaults:
   run:
-    working-directory: step-19-deploy-and-test
+    working-directory: step-19-generative-ui-dashboard
 
 env:
   # A release runs only from main, and never for a pull request.
@@ -47,7 +47,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: step-19-deploy-and-test/package-lock.json
+          cache-dependency-path: step-19-generative-ui-dashboard/package-lock.json
       - run: npm ci
 
       - name: Type check
