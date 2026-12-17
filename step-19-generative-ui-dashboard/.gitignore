@@ -1,0 +1,22 @@
+# Neon context for neonctl (which project this step uses). Account-specific.
+.neon
+
+# Local Hyperdrive connection string for npm run dev (holds the connector role password).
+.env
+
+# Local secrets: .dev.vars for npm run dev, and one file per environment
+# (.dev.vars.staging, .dev.vars.production) for its first deploy.
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+# Hyperdrive requests with the connector role password (npm run db:app-role:production)
+hyperdrive*.json
+
+# Built widgets (npm run build:widgets), made fresh before dev, test and deploy
+widgets/dist/
+
+# The one-time secrets file for the first deploy of a new Worker (deleted right after).
+.deploy-secrets*.env
+
+# The numbers of the last eval run, for npm run evals:gate (made fresh by each run).
+evals/last-run.json

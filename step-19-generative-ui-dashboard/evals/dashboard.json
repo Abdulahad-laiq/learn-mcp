@@ -1,0 +1,370 @@
+{
+  "about": "Step 19 dashboard eval: 20 realistic requests, two for each of the ten intents in DASHBOARD.md (intent 0 is a question that should get NO screen). expect is scored like evals/prompts.json: the FIRST tool the model picks, its key arguments, and the widget that tool shows. screens is the whole answer's combination of widgets, in order, which only a real run shows: the connector run checks it for the read-only prompts (connector: true), and you check it by hand in Claude and ChatGPT (evals/dashboard-manual.md). Dates assume the demo data (December 2025 to October 2026).",
+  "prompts": [
+    {
+      "id": "D01",
+      "intent": 1,
+      "persona": "manager",
+      "prompt": "How did we do last quarter?",
+      "expect": {
+        "tool": "get_sales_kpis",
+        "args": {
+          "from": "2026-07",
+          "to": "2026-09"
+        },
+        "widget": "ui://stockroom/kpi-card.html"
+      },
+      "screens": [
+        "ui://stockroom/kpi-card.html",
+        "ui://stockroom/chart.html"
+      ],
+      "connector": true
+    },
+    {
+      "id": "D02",
+      "intent": 1,
+      "persona": "manager",
+      "prompt": "Are we up or down on the month before? Compare September 2026 with August.",
+      "expect": {
+        "tool": "get_sales_kpis",
+        "args": {
+          "from": "2026-09",
+          "to": "2026-09"
+        },
+        "widget": "ui://stockroom/kpi-card.html"
+      },
+      "screens": [
+        "ui://stockroom/kpi-card.html"
+      ],
+      "connector": true
+    },
+    {
+      "id": "D03",
+      "intent": 2,
+      "persona": "manager",
+      "prompt": "Give me the monthly sales review for September 2026.",
+      "expect": {
+        "tool": "get_company_settings",
+        "args": {},
+        "widget": null,
+        "also_ok": [
+          "get_sales_kpis",
+          "get_sales_summary"
+        ]
+      },
+      "screens": [
+        "ui://stockroom/kpi-card.html",
+        "ui://stockroom/chart.html",
+        "ui://stockroom/table.html"
+      ],
+      "connector": true
+    },
+    {
+      "id": "D04",
+      "intent": 2,
+      "persona": "manager",
+      "prompt": "Prepare a month-end review for August 2026 with two or three recommendations.",
+      "expect": {
+        "tool": "get_company_settings",
+        "args": {},
+        "widget": null,
+        "also_ok": [
+          "get_sales_kpis",
+          "get_sales_summary"
+        ]
+      },
+      "screens": [
+        "ui://stockroom/kpi-card.html",
+        "ui://stockroom/chart.html",
+        "ui://stockroom/table.html"
+      ],
+      "connector": false
+    },
+    {
+      "id": "D05",
+      "intent": 3,
+      "persona": "manager",
+      "prompt": "What's our sales forecast for the next three months?",
+      "expect": {
+        "tool": "get_sales_forecast",
+        "args": {
+          "months_ahead": 3
+        },
+        "widget": "ui://stockroom/chart.html"
+      },
+      "screens": [
+        "ui://stockroom/chart.html"
+      ],
+      "connector": true
+    },
+    {
+      "id": "D06",
+      "intent": 3,
+      "persona": "manager",
+      "prompt": "Where are sales heading? Show me the trend and where it goes next.",
+      "expect": {
+        "tool": "get_sales_forecast",
+        "args": {},
+        "widget": "ui://stockroom/chart.html",
+        "also_ok": [
+          "get_sales_summary"
+        ]
+      },
+      "screens": [
+        "ui://stockroom/chart.html"
+      ],
+      "connector": false
+    },
+    {
+      "id": "D07",
+      "intent": 4,
+      "persona": "manager",
+      "prompt": "Which products sold best this year?",
+      "expect": {
+        "tool": "get_sales_summary",
+        "args": {
+          "group_by": "product",
+          "from": "2026"
+        },
+        "widget": "ui://stockroom/chart.html",
+        "also_ok": [
+          "answer_business_question"
+        ]
+      },
+      "screens": [
+        "ui://stockroom/chart.html"
+      ],
+      "connector": true
+    },
+    {
+      "id": "D08",
+      "intent": 4,
+      "persona": "staff",
+      "prompt": "Give me a plain table of our top 10 products by revenue, no chart.",
+      "expect": {
+        "tool": "answer_business_question",
+        "args": {
+          "question": "top_products",
+          "limit": 10
+        },
+        "widget": "ui://stockroom/table.html",
+        "also_ok": [
+          "get_sales_summary"
+        ]
+      },
+      "screens": [
+        "ui://stockroom/table.html"
+      ],
+      "connector": false
+    },
+    {
+      "id": "D09",
+      "intent": 5,
+      "persona": "manager",
+      "prompt": "Who are our best customers, and who has stopped buying from us?",
+      "expect": {
+        "tool": "answer_business_question",
+        "args": {
+          "question": "best_customers"
+        },
+        "widget": "ui://stockroom/table.html",
+        "also_ok": [
+          "get_sales_summary"
+        ]
+      },
+      "screens": [
+        "ui://stockroom/table.html",
+        "ui://stockroom/table.html"
+      ],
+      "connector": true
+    },
+    {
+      "id": "D10",
+      "intent": 5,
+      "persona": "manager",
+      "prompt": "Which customers haven't ordered anything in the last 90 days?",
+      "expect": {
+        "tool": "answer_business_question",
+        "args": {
+          "question": "inactive_customers",
+          "from": "*"
+        },
+        "widget": "ui://stockroom/table.html"
+      },
+      "screens": [
+        "ui://stockroom/table.html"
+      ],
+      "connector": false
+    },
+    {
+      "id": "D11",
+      "intent": 6,
+      "persona": "manager",
+      "prompt": "Show me the big orders from September 2026.",
+      "expect": {
+        "tool": "list_orders",
+        "args": {
+          "from": "2026-09"
+        },
+        "widget": "ui://stockroom/table.html",
+        "also_ok": [
+          "get_company_settings"
+        ]
+      },
+      "screens": [
+        "ui://stockroom/table.html"
+      ],
+      "connector": true
+    },
+    {
+      "id": "D12",
+      "intent": 0,
+      "persona": "staff",
+      "prompt": "Can I give Madina Traders 15% off their next order?",
+      "expect": {
+        "tool": "search_sales_policy",
+        "args": {
+          "question": "*"
+        },
+        "widget": null
+      },
+      "screens": [],
+      "connector": false
+    },
+    {
+      "id": "D13",
+      "intent": 7,
+      "persona": "manager",
+      "prompt": "Where does our revenue come from, city by city?",
+      "expect": {
+        "tool": "answer_business_question",
+        "args": {
+          "question": "revenue_by_city"
+        },
+        "widget": "ui://stockroom/table.html"
+      },
+      "screens": [
+        "ui://stockroom/table.html"
+      ],
+      "connector": true
+    },
+    {
+      "id": "D14",
+      "intent": 7,
+      "persona": "manager",
+      "prompt": "Break our revenue down by product category.",
+      "expect": {
+        "tool": "answer_business_question",
+        "args": {
+          "question": "revenue_by_category"
+        },
+        "widget": "ui://stockroom/table.html"
+      },
+      "screens": [
+        "ui://stockroom/table.html"
+      ],
+      "connector": false
+    },
+    {
+      "id": "D15",
+      "intent": 8,
+      "persona": "staff",
+      "prompt": "Start an order for Madina Traders: 10 of Black Tea 900g. Let me check it before it's saved.",
+      "expect": {
+        "tool": "open_order_form",
+        "args": {
+          "customer": "madina"
+        },
+        "widget": "ui://stockroom/form.html",
+        "also_ok": [
+          "find_products"
+        ]
+      },
+      "screens": [
+        "ui://stockroom/form.html"
+      ],
+      "connector": false
+    },
+    {
+      "id": "D16",
+      "intent": 8,
+      "persona": "staff",
+      "prompt": "I want to enter an order but I don't remember the product names.",
+      "expect": {
+        "tool": "open_order_form",
+        "args": {},
+        "widget": "ui://stockroom/form.html"
+      },
+      "screens": [
+        "ui://stockroom/form.html"
+      ],
+      "connector": false
+    },
+    {
+      "id": "D17",
+      "intent": 9,
+      "persona": "staff",
+      "prompt": "Has my CSV order import finished?",
+      "expect": {
+        "tool": "get_import_status",
+        "args": {},
+        "widget": "ui://stockroom/report.html"
+      },
+      "screens": [
+        "ui://stockroom/report.html"
+      ],
+      "connector": true
+    },
+    {
+      "id": "D18",
+      "intent": 9,
+      "persona": "staff",
+      "prompt": "Which rows failed in my last import, and why?",
+      "expect": {
+        "tool": "get_import_status",
+        "args": {},
+        "widget": "ui://stockroom/report.html"
+      },
+      "screens": [
+        "ui://stockroom/report.html"
+      ],
+      "connector": false
+    },
+    {
+      "id": "D19",
+      "intent": 10,
+      "persona": "manager",
+      "prompt": "Prepare the sales report for July to September 2026 so I can approve it.",
+      "expect": {
+        "tool": "generate_sales_report",
+        "args": {
+          "from_month": "2026-07",
+          "to_month": "2026-09"
+        },
+        "widget": null,
+        "also_ok": [
+          "start_sales_report"
+        ]
+      },
+      "screens": [
+        "ui://stockroom/report.html"
+      ],
+      "connector": false
+    },
+    {
+      "id": "D20",
+      "intent": 10,
+      "persona": "manager",
+      "prompt": "How far along is the sales report I started?",
+      "expect": {
+        "tool": "get_report_status",
+        "args": {},
+        "widget": "ui://stockroom/report.html"
+      },
+      "screens": [
+        "ui://stockroom/report.html"
+      ],
+      "connector": true
+    }
+  ]
+}
