@@ -1,0 +1,13 @@
+order_ref,order_date,customer,product,quantity,unit_price
+OLD-1001,2025-01-15,Al-Madina Traders,Basmati Rice 5kg,10,2100
+OLD-1001,2025-01-15,Al-Madina Traders,Cooking Oil 5L,4,
+OLD-1002,2025-02-03,Clifton Grocers,Chakki Atta 10kg,20,1250
+OLD-1003,2025-02-20,Blue Area Provisions,Black Tea 900g,6,
+OLD-1003,2025-02-20,Blue Area Provisions,Bath Soap 6-pack,12,700
+OLD-1004,2025-03-05,Bismillah General Store,Basmati Rice 5kg,5,
+OLD-1005,2025-03-11,Karachi Mega Mart,Cooking Oil 5L,3,
+OLD-1006,2025-02-30,Clifton Grocers,Black Tea 900g,2,
+OLD-1007,2025-04-01,Al-Madina Traders,Basmati Rice 5kg,0,
+OLD-1008,2025-04-09,Blue Area Provisions,Green Tea 250g,7,
+OLD-1009,2025-04-18,Bismillah General Store,Chakki Atta 10kg,8,abc
+OLD-1009,2025-04-18,Bismillah General Store,Cooking Oil 5L,2,

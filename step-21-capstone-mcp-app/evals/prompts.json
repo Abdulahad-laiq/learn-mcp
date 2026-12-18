@@ -1,0 +1,326 @@
+{
+  "about": "Step 21 eval set: 24 realistic requests from Stockroom Inventory managers (owner or admin) and staff (members), with the tool, key arguments and screen (widget) a good answer needs. Argument values: \"*\" means the argument must be present; a string must appear in the argument (any capitals); a number or boolean must match exactly. also_ok lists other tools that are a fair answer too, because two tools overlap. connector: true marks the read-only prompts the MCP connector run really executes. Data: the sample stockroom (scripts/seed-my-company.ts).",
+  "prompts": [
+    {
+      "id": "E01",
+      "persona": "manager",
+      "prompt": "How is the stockroom doing?",
+      "expect": {
+        "tool": "get_inventory_kpis",
+        "args": {},
+        "widget": "ui://stockroom/dashboard.html"
+      },
+      "connector": true
+    },
+    {
+      "id": "E02",
+      "persona": "manager",
+      "prompt": "Give me a quick overview of our inventory.",
+      "expect": {
+        "tool": "get_inventory_kpis",
+        "args": {},
+        "widget": "ui://stockroom/dashboard.html"
+      },
+      "connector": true
+    },
+    {
+      "id": "E03",
+      "persona": "staff",
+      "prompt": "How much basmati rice do we have?",
+      "expect": {
+        "tool": "find_products",
+        "args": {
+          "query": "rice"
+        },
+        "widget": null,
+        "also_ok": [
+          "get_stock_levels"
+        ]
+      },
+      "connector": true
+    },
+    {
+      "id": "E04",
+      "persona": "staff",
+      "prompt": "Show me all our stock.",
+      "expect": {
+        "tool": "get_stock_levels",
+        "args": {},
+        "widget": "ui://stockroom/stock-table.html"
+      },
+      "connector": true
+    },
+    {
+      "id": "E05",
+      "persona": "staff",
+      "prompt": "What do we have on the shop floor?",
+      "expect": {
+        "tool": "get_stock_levels",
+        "args": {
+          "location": "Shop floor"
+        },
+        "widget": "ui://stockroom/stock-table.html"
+      },
+      "connector": true
+    },
+    {
+      "id": "E06",
+      "persona": "manager",
+      "prompt": "What is running out?",
+      "expect": {
+        "tool": "list_low_stock",
+        "args": {},
+        "widget": "ui://stockroom/stock-table.html",
+        "also_ok": [
+          "get_stock_levels"
+        ]
+      },
+      "connector": true
+    },
+    {
+      "id": "E07",
+      "persona": "manager",
+      "prompt": "Let's reorder what's low.",
+      "expect": {
+        "tool": "open_reorder_form",
+        "args": {},
+        "widget": "ui://stockroom/reorder-form.html"
+      },
+      "connector": true
+    },
+    {
+      "id": "E08",
+      "persona": "staff",
+      "prompt": "I want to order more from Margalla Beverages.",
+      "expect": {
+        "tool": "open_reorder_form",
+        "args": {
+          "supplier": "margalla"
+        },
+        "widget": "ui://stockroom/reorder-form.html"
+      },
+      "connector": true
+    },
+    {
+      "id": "E09",
+      "persona": "manager",
+      "prompt": "Order 20 cartons of MJ-12 from Margalla Beverages.",
+      "expect": {
+        "tool": "create_purchase_order",
+        "args": {
+          "supplier": "margalla",
+          "lines": "*"
+        },
+        "widget": "ui://stockroom/po-card.html",
+        "also_ok": [
+          "open_reorder_form"
+        ]
+      },
+      "connector": false
+    },
+    {
+      "id": "E10",
+      "persona": "manager",
+      "prompt": "Show me PO-1001.",
+      "expect": {
+        "tool": "get_purchase_order",
+        "args": {
+          "po_no": "PO-1001"
+        },
+        "widget": "ui://stockroom/po-card.html"
+      },
+      "connector": true
+    },
+    {
+      "id": "E11",
+      "persona": "manager",
+      "prompt": "Approve PO-1001.",
+      "expect": {
+        "tool": "approve_purchase_order",
+        "args": {
+          "po_no": "PO-1001"
+        },
+        "widget": "ui://stockroom/po-card.html",
+        "also_ok": [
+          "get_purchase_order"
+        ]
+      },
+      "connector": false
+    },
+    {
+      "id": "E12",
+      "persona": "manager",
+      "prompt": "Cancel purchase order PO-1001.",
+      "expect": {
+        "tool": "cancel_purchase_order",
+        "args": {
+          "po_no": "PO-1001"
+        },
+        "widget": null,
+        "also_ok": [
+          "get_purchase_order"
+        ]
+      },
+      "connector": false
+    },
+    {
+      "id": "E13",
+      "persona": "staff",
+      "prompt": "Which purchase orders are still drafts?",
+      "expect": {
+        "tool": "list_purchase_orders",
+        "args": {
+          "status": "draft"
+        },
+        "widget": null
+      },
+      "connector": true
+    },
+    {
+      "id": "E14",
+      "persona": "staff",
+      "prompt": "We just received 40 bags of BR-5K at the main stockroom.",
+      "expect": {
+        "tool": "record_stock_movement",
+        "args": {
+          "sku": "BR-5K",
+          "reason": "received",
+          "quantity": 40,
+          "idempotency_key": "*"
+        },
+        "widget": null
+      },
+      "connector": false
+    },
+    {
+      "id": "E15",
+      "persona": "staff",
+      "prompt": "We sold 3 bottles of cooking oil, CO-5L.",
+      "expect": {
+        "tool": "record_stock_movement",
+        "args": {
+          "sku": "CO-5L",
+          "reason": "sold",
+          "quantity": 3
+        },
+        "widget": null
+      },
+      "connector": false
+    },
+    {
+      "id": "E16",
+      "persona": "manager",
+      "prompt": "Who are our suppliers and how long do they take to deliver?",
+      "expect": {
+        "tool": "list_suppliers",
+        "args": {},
+        "widget": null
+      },
+      "connector": true
+    },
+    {
+      "id": "E17",
+      "persona": "manager",
+      "prompt": "What's Indus Foods' minimum order?",
+      "expect": {
+        "tool": "search_supplier_terms",
+        "args": {
+          "question": "minimum"
+        },
+        "widget": null,
+        "also_ok": [
+          "list_suppliers"
+        ]
+      },
+      "connector": true
+    },
+    {
+      "id": "E18",
+      "persona": "staff",
+      "prompt": "Can we return damaged goods to Ravi Home Care?",
+      "expect": {
+        "tool": "search_supplier_terms",
+        "args": {
+          "question": "damaged"
+        },
+        "widget": null
+      },
+      "connector": true
+    },
+    {
+      "id": "E19",
+      "persona": "staff",
+      "prompt": "Do we sell anything for cleaning floors?",
+      "expect": {
+        "tool": "find_products",
+        "args": {
+          "query": "floor"
+        },
+        "widget": null
+      },
+      "connector": true
+    },
+    {
+      "id": "E20",
+      "persona": "manager",
+      "prompt": "Add a new product: SKU TB-100, Tea bags 100, cost 450, reorder at 10, order 40.",
+      "expect": {
+        "tool": "upsert_product",
+        "args": {
+          "sku": "TB-100",
+          "name": "tea",
+          "unit_cost": 450
+        },
+        "widget": null
+      },
+      "connector": false
+    },
+    {
+      "id": "E21",
+      "persona": "manager",
+      "prompt": "Change Ravi Home Care's lead time to 9 days.",
+      "expect": {
+        "tool": "upsert_supplier",
+        "args": {
+          "name": "ravi",
+          "lead_time_days": 9
+        },
+        "widget": null
+      },
+      "connector": false
+    },
+    {
+      "id": "E22",
+      "persona": "manager",
+      "prompt": "What plan are we on and how much have we used?",
+      "expect": {
+        "tool": "get_my_plan",
+        "args": {},
+        "widget": "ui://stockroom/plan.html"
+      },
+      "connector": true
+    },
+    {
+      "id": "E23",
+      "persona": "manager",
+      "prompt": "Who is in my company?",
+      "expect": {
+        "tool": "list_company_members",
+        "args": {},
+        "widget": null
+      },
+      "connector": true
+    },
+    {
+      "id": "E24",
+      "persona": "staff",
+      "prompt": "What is our company's currency?",
+      "expect": {
+        "tool": "get_company_settings",
+        "args": {},
+        "widget": null
+      },
+      "connector": true
+    }
+  ]
+}

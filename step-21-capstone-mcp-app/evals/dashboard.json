@@ -1,0 +1,206 @@
+{
+  "about": "Step 21 screen-choice eval: 12 requests, two for each of the five intents in DASHBOARD.md plus intent 0 (a question that should get NO screen). expect is scored like evals/prompts.json: the FIRST tool the model picks, its key arguments, and the widget that tool shows. screens is the whole answer's combination of widgets, in order, which only a real run shows: the connector run checks it for the read-only prompts (connector: true), and you check it by hand in Claude and ChatGPT. Data: the sample stockroom.",
+  "prompts": [
+    {
+      "id": "D01",
+      "persona": "manager",
+      "prompt": "How are we doing this week in the stockroom?",
+      "expect": {
+        "tool": "get_inventory_kpis",
+        "args": {},
+        "widget": "ui://stockroom/dashboard.html"
+      },
+      "connector": true,
+      "intent": 1,
+      "screens": [
+        "ui://stockroom/dashboard.html"
+      ]
+    },
+    {
+      "id": "D02",
+      "persona": "manager",
+      "prompt": "Anything I should worry about in inventory?",
+      "expect": {
+        "tool": "get_inventory_kpis",
+        "args": {},
+        "widget": "ui://stockroom/dashboard.html",
+        "also_ok": [
+          "list_low_stock"
+        ]
+      },
+      "connector": true,
+      "intent": 1,
+      "screens": [
+        "ui://stockroom/dashboard.html"
+      ]
+    },
+    {
+      "id": "D03",
+      "persona": "staff",
+      "prompt": "How much stock do we have at the main stockroom?",
+      "expect": {
+        "tool": "get_stock_levels",
+        "args": {
+          "location": "Main stockroom"
+        },
+        "widget": "ui://stockroom/stock-table.html"
+      },
+      "connector": true,
+      "intent": 2,
+      "screens": [
+        "ui://stockroom/stock-table.html"
+      ]
+    },
+    {
+      "id": "D04",
+      "persona": "staff",
+      "prompt": "List every product with what's on hand.",
+      "expect": {
+        "tool": "get_stock_levels",
+        "args": {},
+        "widget": "ui://stockroom/stock-table.html"
+      },
+      "connector": true,
+      "intent": 2,
+      "screens": [
+        "ui://stockroom/stock-table.html"
+      ]
+    },
+    {
+      "id": "D05",
+      "persona": "manager",
+      "prompt": "Which items are below their reorder point?",
+      "expect": {
+        "tool": "list_low_stock",
+        "args": {},
+        "widget": "ui://stockroom/stock-table.html",
+        "also_ok": [
+          "get_stock_levels"
+        ]
+      },
+      "connector": true,
+      "intent": 3,
+      "screens": [
+        "ui://stockroom/stock-table.html"
+      ]
+    },
+    {
+      "id": "D06",
+      "persona": "staff",
+      "prompt": "What's about to run out?",
+      "expect": {
+        "tool": "list_low_stock",
+        "args": {},
+        "widget": "ui://stockroom/stock-table.html",
+        "also_ok": [
+          "get_stock_levels"
+        ]
+      },
+      "connector": true,
+      "intent": 3,
+      "screens": [
+        "ui://stockroom/stock-table.html"
+      ]
+    },
+    {
+      "id": "D07",
+      "persona": "manager",
+      "prompt": "Restock the main stockroom.",
+      "expect": {
+        "tool": "open_reorder_form",
+        "args": {},
+        "widget": "ui://stockroom/reorder-form.html"
+      },
+      "connector": true,
+      "intent": 4,
+      "screens": [
+        "ui://stockroom/reorder-form.html"
+      ]
+    },
+    {
+      "id": "D08",
+      "persona": "manager",
+      "prompt": "Let's place an order with Indus Foods for whatever is low.",
+      "expect": {
+        "tool": "open_reorder_form",
+        "args": {
+          "supplier": "indus"
+        },
+        "widget": "ui://stockroom/reorder-form.html"
+      },
+      "connector": true,
+      "intent": 4,
+      "screens": [
+        "ui://stockroom/reorder-form.html"
+      ]
+    },
+    {
+      "id": "D09",
+      "persona": "manager",
+      "prompt": "Open purchase order PO-1001 so I can check it.",
+      "expect": {
+        "tool": "get_purchase_order",
+        "args": {
+          "po_no": "PO-1001"
+        },
+        "widget": "ui://stockroom/po-card.html"
+      },
+      "connector": true,
+      "intent": 5,
+      "screens": [
+        "ui://stockroom/po-card.html"
+      ]
+    },
+    {
+      "id": "D10",
+      "persona": "manager",
+      "prompt": "What's in our draft order to Margalla?",
+      "expect": {
+        "tool": "list_purchase_orders",
+        "args": {},
+        "widget": null,
+        "also_ok": [
+          "get_purchase_order"
+        ]
+      },
+      "connector": true,
+      "intent": 5,
+      "screens": [
+        "ui://stockroom/po-card.html"
+      ]
+    },
+    {
+      "id": "D11",
+      "persona": "staff",
+      "prompt": "Which supplier do we buy cooking oil from?",
+      "expect": {
+        "tool": "find_products",
+        "args": {
+          "query": "oil"
+        },
+        "widget": null
+      },
+      "connector": true,
+      "intent": 0,
+      "screens": []
+    },
+    {
+      "id": "D12",
+      "persona": "manager",
+      "prompt": "How long does Indus Foods take to deliver?",
+      "expect": {
+        "tool": "search_supplier_terms",
+        "args": {
+          "question": "deliver"
+        },
+        "widget": null,
+        "also_ok": [
+          "list_suppliers"
+        ]
+      },
+      "connector": true,
+      "intent": 0,
+      "screens": []
+    }
+  ]
+}

@@ -1,0 +1,143 @@
+{
+  "about": "The retrieval question set (book lesson 19.16). Each question is asked as one company, with that company's supplier terms loaded from policies/<set>/. 'expect' is the rule that must come back in the top three, or 'abstain' when the terms don't answer it. Questions are in the user's own words, not the policy's. Run: npm run eval:retrieval (real model) or npm test (test embedder, in CI).",
+  "pass_mark": {
+    "found_in_top_three": 10,
+    "abstained_when_it_should": 2
+  },
+  "questions": [
+    {
+      "id": "a1",
+      "set": "company-a",
+      "question": "What is the smallest order Indus Foods will take?",
+      "expect": {
+        "document": "indus-foods",
+        "line": 1
+      }
+    },
+    {
+      "id": "a2",
+      "set": "company-a",
+      "question": "Some bags of rice arrived damaged. How long do we have to report them to Indus Foods?",
+      "expect": {
+        "document": "indus-foods",
+        "line": 3
+      }
+    },
+    {
+      "id": "a3",
+      "set": "company-a",
+      "question": "A bottle of dish soap from Ravi was leaking. Will they replace it?",
+      "expect": {
+        "document": "ravi-home-care",
+        "line": 3
+      }
+    },
+    {
+      "id": "a4",
+      "set": "company-a",
+      "question": "Can we send back a mango juice case we already opened?",
+      "expect": {
+        "document": "margalla-beverages",
+        "line": 5
+      }
+    },
+    {
+      "id": "a5",
+      "set": "company-a",
+      "question": "How do we pay Margalla Beverages?",
+      "expect": {
+        "document": "margalla-beverages",
+        "line": 4
+      }
+    },
+    {
+      "id": "a6",
+      "set": "company-a",
+      "question": "How do I reset my email password?",
+      "expect": "abstain"
+    },
+    {
+      "id": "b1",
+      "set": "company-b",
+      "question": "What is the minimum order at Karachi Wholesale?",
+      "expect": {
+        "document": "karachi-wholesale",
+        "line": 1
+      }
+    },
+    {
+      "id": "b2",
+      "set": "company-b",
+      "question": "What happens if we pay Karachi Wholesale late?",
+      "expect": {
+        "document": "karachi-wholesale",
+        "line": 4
+      }
+    },
+    {
+      "id": "b3",
+      "set": "company-b",
+      "question": "How long does delivery of printed cartons take?",
+      "expect": {
+        "document": "punjab-packaging",
+        "line": 2
+      }
+    },
+    {
+      "id": "b4",
+      "set": "company-b",
+      "question": "The milk was spoiled this morning. Will Northern Dairy replace it?",
+      "expect": {
+        "document": "northern-dairy",
+        "line": 3
+      }
+    },
+    {
+      "id": "b5",
+      "set": "company-b",
+      "question": "When do we pay Northern Dairy?",
+      "expect": {
+        "document": "northern-dairy",
+        "line": 4
+      }
+    },
+    {
+      "id": "b6",
+      "set": "company-b",
+      "question": "Can you recommend a good recipe for chicken biryani?",
+      "expect": "abstain"
+    }
+  ],
+  "code_questions": {
+    "about": "The search-by-words experiment (prompt 7): questions that name a product only by its code. Not part of the pass mark above; npm run eval:retrieval -- --hybrid compares meaning-only with meaning plus words on these.",
+    "questions": [
+      {
+        "id": "c1",
+        "set": "company-a",
+        "question": "Is there any rule about BR-5K?",
+        "expect": {
+          "document": "indus-foods",
+          "line": 6
+        }
+      },
+      {
+        "id": "c2",
+        "set": "company-a",
+        "question": "What's the rule on MJ-12?",
+        "expect": {
+          "document": "margalla-beverages",
+          "line": 5
+        }
+      },
+      {
+        "id": "c3",
+        "set": "company-a",
+        "question": "Anything special when we order AT-10K?",
+        "expect": {
+          "document": "indus-foods",
+          "line": 6
+        }
+      }
+    ]
+  }
+}
