@@ -324,7 +324,7 @@ export async function listPurchaseOrders(
   return rows;
 }
 
-export type StatusChange = { status: "changed"; order: PurchaseOrder } | { status: "not_found" } | { status: "wrong_status"; current: PurchaseOrder["status"] };
+export type StatusChange = { status: "changed"; order: PurchaseOrder } | { status: "already"; order: PurchaseOrder } | { status: "not_found" } | { status: "wrong_status"; current: PurchaseOrder["status"] };
 
 /** draft -> approved (approve) or draft/approved -> cancelled (cancel). Any other move is refused. */
 export async function changePurchaseOrderStatus(db: Client, orgId: string, poNo: string, to: "approved" | "cancelled", userId: string): Promise<StatusChange> {
@@ -334,6 +334,8 @@ export async function changePurchaseOrderStatus(db: Client, orgId: string, poNo:
   );
   const status = current.rows[0]?.status;
   if (!status) return { status: "not_found" };
+  // Approving twice, or cancelling twice, changes nothing and says so: a retry is safe.
+  if (status === to) return { status: "already", order: (await getPurchaseOrder(db, orgId, poNo))! };
   const allowed = to === "approved" ? status === "draft" : status === "draft" || status === "approved";
   if (!allowed) return { status: "wrong_status", current: status };
   if (to === "approved") {

@@ -4,6 +4,7 @@
 // ever read rows whose org_id is the company in your token.)
 //
 //   npm run db:seed -- --email you@example.com --local        dev branch (.dev.vars)
+//   npm run db:seed:staging -- --email you@example.com        staging (step-21-staging)
 //   npm run db:seed:production -- --email you@example.com     production (step-21)
 //   npm run db:seed -- --org <organization id>         if you know the ID
 //

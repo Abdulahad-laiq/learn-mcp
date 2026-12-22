@@ -29,7 +29,7 @@ Monthly limits, reset on the 1st of each month (UTC).
 | Searches by meaning | 200 | 3,000 | 20,000 |
 | Members | 3 | 10 | 50 |
 
-The dedicated-database tier (BigRetail, step 7) stays an Enterprise agreement, set by hand and not sold through Stripe.
+Stockroom Inventory runs on the shared tier only (row-level security). A dedicated database for a large customer would be a separate Enterprise agreement, set up by hand and not sold through Stripe; it isn't built in step 21.
 
 ## The check on every call
 

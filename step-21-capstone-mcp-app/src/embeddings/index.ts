@@ -1,5 +1,6 @@
 import { testEmbedder } from "./test-embedder.ts";
 import { BGE_M3, checkVectors, EmbeddingError, type Embedder } from "./vectors.ts";
+import { withSpan } from "../observability/trace";
 
 export { EMBEDDING_DIMENSIONS, EmbeddingError, toPgVector, type Embedder } from "./vectors.ts";
 export { TEST_EMBEDDING_MODEL } from "./test-embedder.ts";
@@ -19,7 +20,9 @@ export function workersAiEmbedder(ai: Ai): Embedder {
       const vectors: number[][] = [];
       for (let i = 0; i < texts.length; i += BATCH) {
         const batch = texts.slice(i, i + BATCH);
-        const result = (await ai.run(BGE_M3, { text: batch })) as { data?: unknown };
+        // Instruction 7: a span per Workers AI call, so a slow search shows
+        // whether the time went to the model or to Neon. Only counts, no text.
+        const result = (await withSpan("ai.embed", { model: BGE_M3, texts: batch.length }, () => ai.run(BGE_M3, { text: batch }))) as { data?: unknown };
         vectors.push(...checkVectors(result?.data, batch.length, BGE_M3));
       }
       return vectors;

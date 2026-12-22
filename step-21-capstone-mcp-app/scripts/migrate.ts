@@ -129,8 +129,17 @@ export function neonConnectionString(branch: string, options: { pooled?: boolean
   if (options.pooled) args.push("--pooled");
   // A dedicated company's database lives in its own Neon project (scripts/tenants.ts).
   if (options.projectId) args.push("--project-id", options.projectId);
-  const url = execFileSync("npx", args, { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] }).trim();
-  return workerFriendly(url);
+  // Neon's API sometimes can't be reached for a few seconds (often right after
+  // a branch is made), so try up to three times before giving up.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const url = execFileSync("npx", args, { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] }).trim();
+      return workerFriendly(url);
+    } catch (error) {
+      if (attempt >= 3) throw error;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5000 * attempt);
+    }
+  }
 }
 
 /**

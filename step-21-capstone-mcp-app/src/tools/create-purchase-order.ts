@@ -9,6 +9,7 @@ import { getTenant } from "../tenant";
 import { shows, widgetMeta } from "../widgets/resources";
 import { toolError, withStorageErrors } from "./errors";
 import { describeOrder, PurchaseOrderSchema } from "./purchase-order-shared";
+import { logInventoryEvent } from "../observability/events";
 import { checkWriteLimit } from "./rate-limit";
 
 const CreatePurchaseOrderInput = z.object({
@@ -55,6 +56,7 @@ export function registerCreatePurchaseOrder(server: McpServer): void {
         if (result.status === "unknown_supplier") return toolError(`No supplier named "${supplier}". Use list_suppliers for the exact name.`);
         if (result.status === "unknown_location") return toolError(`No location named "${location}". Use get_stock_levels to see your locations.`);
         if (result.status === "unknown_products") return toolError(`These SKUs aren't in your catalog: ${result.skus.join(", ")}. Use find_products for the right SKU. No order was made.`);
+        logInventoryEvent(caller, { event: "purchase_order", action: "created", outcome: "changed", po_no: result.order.po_no });
         return {
           content: [{ type: "text" as const, text: `Draft created. ${describeOrder(result.order)}\nA manager must approve it with approve_purchase_order before it goes out.` }],
           structuredContent: result.order,

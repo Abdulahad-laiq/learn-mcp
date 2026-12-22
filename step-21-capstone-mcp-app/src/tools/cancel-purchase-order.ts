@@ -6,6 +6,7 @@ import { ConfirmationTokenField, confirmFirst } from "../security/confirm";
 import { getTenant, isAdmin } from "../tenant";
 import { forbidden, toolError, withStorageErrors } from "./errors";
 import { describeOrder, PoNumber, PurchaseOrderSchema } from "./purchase-order-shared";
+import { logInventoryEvent } from "../observability/events";
 import { checkWriteLimit } from "./rate-limit";
 
 const CancelPurchaseOrderInput = z.object({
@@ -42,8 +43,9 @@ export function registerCancelPurchaseOrder(server: McpServer): void {
       return withStorageErrors("cancel_purchase_order", "Check get_purchase_order before retrying.", async () => {
         const result = await forTenant(caller, (db) => changePurchaseOrderStatus(db, caller.orgId, po_no, "cancelled", caller.userId));
         if (result.status === "not_found") return toolError(`No purchase order ${po_no} found in your company. Use list_purchase_orders to find it.`);
+        logInventoryEvent(caller, { event: "purchase_order", action: "cancelled", outcome: result.status, po_no });
         if (result.status === "wrong_status") return toolError(`${po_no} is ${result.current}, so it can't be cancelled here. Nothing changed.`);
-        return { content: [{ type: "text" as const, text: `Cancelled. ${describeOrder(result.order)}` }], structuredContent: result.order };
+        return { content: [{ type: "text" as const, text: `${result.status === "already" ? "Already cancelled; nothing changed." : "Cancelled."} ${describeOrder(result.order)}` }], structuredContent: result.order };
       });
     },
   );

@@ -6,15 +6,17 @@
 //   development  npm run dev and the tests, on your machine. Its D1 and KV
 //                are local simulations, and it reaches the step-21 Neon
 //                branch through .env (npm run db:app-role).
+//   staging      learn-mcp-step-21-staging: every change lands here first, and
+//                the evals run against it (instruction 7). Its own D1, KV,
+//                Hyperdrive and Neon branch (step-21-staging), so a bad
+//                migration or test data never touches production.
 //   production   learn-mcp-step-21: what Stockroom Inventory's customers connect to.
 //
-// Step 21 has NO staging Worker yet (instruction 7 adds one). Until then local
-// dev and production share the step-21 Neon branch of the learn-mcp-step-21
-// project, and `--mode staging` is refused below.
+// Local dev and production share the step-21 Neon branch (as in step 19).
 // Nothing here is secret: IDs name a resource, and only your Cloudflare login
 // can reach it. Secrets are set outside this file (SECURITY.md).
 
-export type Mode = "development" | "production";
+export type Mode = "development" | "staging" | "production";
 
 export interface Environment {
   /** The Worker's name. A different name is what makes a separate Worker. */
@@ -61,6 +63,18 @@ export const ENVIRONMENTS: Record<Mode, Environment> = {
     // ChatGPT listing's (OpenAI's plugin guidelines, section 5.1).
     noUpsellRedirectOrigins: ["https://chatgpt.com"],
   },
+  staging: {
+    worker: "learn-mcp-step-21-staging",
+    url: `https://learn-mcp-step-21-staging.${WORKERS_DEV}`,
+    // Created 2026-12-21 on the third account (npx cf d1 create, npx cf kv namespaces create).
+    authDb: { name: "learn-mcp-step-21-staging-auth", id: "713ced48-3bb9-4d60-b8aa-7da65e701bc4" },
+    cacheKv: "8faa4aa96e504d26974ae8e00ff3aee6",
+    // Hyperdrive learn-mcp-step-21-staging: created by you on 2026-12-21 from
+    // npm run db:app-role:staging's request (query caching off).
+    hyperdrive: "d700c2b29faa404098039c31f247865d",
+    neonBranch: "step-21-staging",
+    noUpsellRedirectOrigins: ["https://chatgpt.com"],
+  },
   development: {
     // Never deployed: a name of its own, so a cf command run without --mode
     // (which evaluates this config as development) can't reach a real Worker.
@@ -89,7 +103,6 @@ export const ENVIRONMENTS: Record<Mode, Environment> = {
  */
 export function environmentFor(mode: string | undefined): Environment {
   if (mode === undefined || mode === "development" || mode === "test") return ENVIRONMENTS.development;
-  if (mode === "production") return ENVIRONMENTS.production;
-  if (mode === "staging") throw new Error("Step 21 has no staging Worker yet (see the top of environments.ts). Use --mode production.");
-  throw new Error(`Unknown mode "${mode}". Use --mode production (cf dev uses development).`);
+  if (mode === "staging" || mode === "production") return ENVIRONMENTS[mode];
+  throw new Error(`Unknown mode "${mode}". Use --mode staging or --mode production (cf dev uses development).`);
 }

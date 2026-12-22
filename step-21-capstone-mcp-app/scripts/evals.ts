@@ -2,7 +2,7 @@
 // model through the Claude API, in two parts.
 //
 //   1. Choice only. Reads tools/list from the deployed server, sends each of
-//      the 30 prompts to the Claude API with those tool definitions, and
+//      the 25 prompts to the Claude API with those tool definitions, and
 //      scores the FIRST tool the model chooses, with its arguments. Nothing
 //      runs: the model only says what it would call.
 //   2. Connector run. The read-only prompts (connector: true) again, with the
@@ -71,7 +71,7 @@ const apiKey = process.env.ANTHROPIC_API_KEY;
 if (!apiKey) {
   console.log(
     "npm run evals: no ANTHROPIC_API_KEY in .dev.vars, so the automated eval did not run (it needs Claude API credits).\n" +
-      "Nothing failed. The zero-cost route: run all 30 prompts by hand in Claude and ChatGPT and fill in evals/manual-pass.md,\n" +
+      "Nothing failed. The zero-cost route: run all 25 prompts by hand in claude.ai, Claude Desktop and ChatGPT and fill in evals/manual-pass.md,\n" +
       "and say in NOTES.md why the automated run was skipped.",
   );
   process.exit(0);

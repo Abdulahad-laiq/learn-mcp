@@ -6,7 +6,7 @@ links to the one screen (widget) that shows its result, through
 number comes from live Neon data through the tenant module, and the company
 comes from the signed-in token, never from the model or the widget.
 
-## The four screens (instruction 5)
+## The four screens
 
 | Screen | `ui://` resource | Shows | Fed by |
 | --- | --- | --- | --- |
@@ -46,4 +46,4 @@ tool's name.
 
 - Each screen's `use` line in `src/widgets/resources.ts` is its intent. It is the resource's description, and every tool that shows the screen ends its description with the same sentence (`shows(...)`), so the model reads the same words in both places.
 - Tool descriptions start with what the tool does and then say when to use it, with the user's own words in quotes. They also say which tool to use instead for the neighbouring intent.
-- `evals/dashboard.json` has two requests for each intent. `evals/prompts.json` has 24 requests across every tool. `test/evals.test.ts` checks both against the real tool list with no model: the tool exists, the arguments are in its schema, the screen is the one that tool shows, and every screen has a request that should open it. `npm run evals:dashboard` asks a real model (instruction 8).
+- `evals/dashboard.json` has two requests for each intent. `evals/prompts.json` has 24 requests across every tool. `test/evals.test.ts` checks both against the real tool list with no model: the tool exists, the arguments are in its schema, the screen is the one that tool shows, and every screen has a request that should open it. `npm run evals:dashboard` asks a real model (not run yet).

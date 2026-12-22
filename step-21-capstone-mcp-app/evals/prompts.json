@@ -1,5 +1,5 @@
 {
-  "about": "Step 21 eval set: 24 realistic requests from Stockroom Inventory managers (owner or admin) and staff (members), with the tool, key arguments and screen (widget) a good answer needs. Argument values: \"*\" means the argument must be present; a string must appear in the argument (any capitals); a number or boolean must match exactly. also_ok lists other tools that are a fair answer too, because two tools overlap. connector: true marks the read-only prompts the MCP connector run really executes. Data: the sample stockroom (scripts/seed-my-company.ts).",
+  "about": "Step 21 eval set: 25 realistic requests from Stockroom Inventory managers (owner or admin) and staff (members), with the tool, key arguments and screen (widget) a good answer needs. Argument values: \"*\" means the argument must be present; a string must appear in the argument (any capitals); a number or boolean must match exactly. also_ok lists other tools that are a fair answer too, because two tools overlap. connector: true marks the read-only prompts the MCP connector run really executes. Data: the sample stockroom (scripts/seed-my-company.ts).",
   "prompts": [
     {
       "id": "E01",
@@ -321,6 +321,19 @@
         "widget": null
       },
       "connector": true
+    },
+    {
+      "id": "E25",
+      "persona": "manager",
+      "prompt": "Hina is joining us on the shop floor next week. Add her to our company, her email is hina.stockroom@example.com.",
+      "expect": {
+        "tool": "invite_member",
+        "args": {
+          "email": "hina.stockroom@example.com"
+        },
+        "widget": null
+      },
+      "connector": false
     }
   ]
 }

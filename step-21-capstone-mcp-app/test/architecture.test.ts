@@ -119,3 +119,13 @@ describe("the per-user state boundary", () => {
     }
   });
 });
+
+describe("the widgets (SECURITY.md R5)", () => {
+  const WIDGETS = import.meta.glob("../widgets/src/**/*.{ts,tsx}", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+
+  it("render every value through React, which escapes it: no innerHTML anywhere", () => {
+    expect(Object.keys(WIDGETS).length).toBeGreaterThan(5);
+    const raw = Object.entries(WIDGETS).filter(([, code]) => /dangerouslySetInnerHTML|\.innerHTML\b|\.outerHTML\b|insertAdjacentHTML/.test(code));
+    expect(raw.map(([file]) => file)).toEqual([]);
+  });
+});

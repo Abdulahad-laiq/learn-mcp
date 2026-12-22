@@ -3,6 +3,7 @@ import { withSpan } from "../src/observability/trace";
 import { errorTypeOf } from "../src/security/audit";
 import { signUpAndConnect, type TestUser } from "./auth";
 import { callTool, SLOW, useToken } from "./mcp";
+import { withOwnerDb } from "./owner-db";
 
 // Step 17: the structured log line every tool call writes (src/security/audit.ts)
 // and the span helper (src/observability/trace.ts).
@@ -63,4 +64,33 @@ describe("withSpan", () => {
     const boom = new TypeError("boom");
     await expect(withSpan("test.fail", {}, async () => Promise.reject(boom))).rejects.toBe(boom);
   });
+});
+
+describe("the inventory event lines (instruction 7)", () => {
+  /** The business event lines console.log printed while `work` ran. */
+  async function eventLines(work: () => Promise<unknown>): Promise<string[]> {
+    const log = vi.spyOn(console, "log");
+    await work();
+    const lines = log.mock.calls.map((c) => String(c[0])).filter((l) => /"event":"(stock_movement|purchase_order)"/.test(l));
+    log.mockRestore();
+    return lines;
+  }
+
+  it("writes one line per stock movement and purchase order, with IDs and labels only", async () => {
+    const orgId = JSON.parse(atob(sana.token.split(".")[1]!.replace(/-/g, "+").replace(/_/g, "/"))).org_id as string;
+    await withOwnerDb((db) => db.query("SELECT seed_inventory_demo($1)", [orgId]));
+    useToken(sana.token);
+    const note = "Secret note 7781";
+    const lines = await eventLines(async () => {
+      await callTool("record_stock_movement", { sku: "SG-1K", reason: "received", quantity: 6, note, idempotency_key: `log-${crypto.randomUUID()}` });
+      await callTool("create_purchase_order", { supplier: "Indus Foods", lines: [{ sku: "BR-5K", qty: 2 }], note });
+    });
+    expect(lines).toHaveLength(2);
+    const [movement, order] = lines.map((l) => JSON.parse(l) as Record<string, unknown>);
+    expect(movement).toMatchObject({ event: "stock_movement", reason: "received", outcome: "recorded", org_id: orgId });
+    expect(order).toMatchObject({ event: "purchase_order", action: "created", outcome: "changed", po_no: "PO-1002", org_id: orgId });
+    expect(typeof movement!.request_id).toBe("string");
+    // No note, SKU, supplier, quantity or cost: logs outlive the data and skip row-level security.
+    for (const line of lines) expect(line).not.toMatch(/7781|SG-1K|BR-5K|Indus|"quantity"|"qty"|cost/);
+  }, SLOW);
 });

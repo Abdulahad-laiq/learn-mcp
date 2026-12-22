@@ -7,6 +7,7 @@ import { getTenant, isAdmin } from "../tenant";
 import { shows, widgetMeta } from "../widgets/resources";
 import { forbidden, toolError, withStorageErrors } from "./errors";
 import { describeOrder, PoNumber, PurchaseOrderSchema } from "./purchase-order-shared";
+import { logInventoryEvent } from "../observability/events";
 import { checkWriteLimit } from "./rate-limit";
 
 export function registerApprovePurchaseOrder(server: McpServer): void {
@@ -35,8 +36,9 @@ export function registerApprovePurchaseOrder(server: McpServer): void {
       return withStorageErrors("approve_purchase_order", "It is safe to retry: approving twice changes nothing.", async () => {
         const result = await forTenant(caller, (db) => changePurchaseOrderStatus(db, caller.orgId, po_no, "approved", caller.userId));
         if (result.status === "not_found") return toolError(`No purchase order ${po_no} found in your company. Use list_purchase_orders to find it.`);
+        logInventoryEvent(caller, { event: "purchase_order", action: "approved", outcome: result.status, po_no });
         if (result.status === "wrong_status") return toolError(`${po_no} is ${result.current}, so it can't be approved: only a draft can. Nothing changed.`);
-        return { content: [{ type: "text" as const, text: `Approved. ${describeOrder(result.order)}` }], structuredContent: result.order };
+        return { content: [{ type: "text" as const, text: `${result.status === "already" ? "Already approved; nothing changed." : "Approved."} ${describeOrder(result.order)}` }], structuredContent: result.order };
       });
     },
   );

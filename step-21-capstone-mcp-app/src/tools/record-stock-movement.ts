@@ -1,6 +1,8 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { forTenant } from "../db";
+import { logInventoryEvent } from "../observability/events";
+import { signedQuantity } from "../inventory/movement";
 import { NotEnoughStock, recordMovement } from "../inventory/queries";
 import { getTenant } from "../tenant";
 import { toolError, withStorageErrors } from "./errors";
@@ -49,14 +51,14 @@ export function registerRecordStockMovement(server: McpServer): void {
       const caller = getTenant(ctx);
       const limited = await checkWriteLimit(caller, "record_stock_movement");
       if (limited) return limited;
-      // Sold always takes stock away, whatever sign the model sent.
-      const qtyChange = reason === "sold" ? -Math.abs(quantity) : reason === "adjusted" ? quantity : Math.abs(quantity);
+      const qtyChange = signedQuantity(reason, quantity);
       try {
         const result = await forTenant(caller, (db) =>
           recordMovement(db, caller.orgId, { sku, location, qtyChange, reason, note, userId: caller.userId, idempotencyKey: idempotency_key }),
         );
         if (result.status === "unknown_product") return toolError(`No product with SKU ${sku} in your catalog. Use find_products to get the right SKU.`);
         if (result.status === "unknown_location") return toolError(`No location named "${location}". Use get_stock_levels to see your locations.`);
+        logInventoryEvent(caller, { event: "stock_movement", reason, outcome: result.status });
         const verb = result.status === "already_recorded" ? "was already recorded (same idempotency_key); nothing changed" : "recorded";
         return {
           content: [{ type: "text" as const, text: `Movement ${verb}: ${sku} at ${location} now has ${result.on_hand} on hand.` }],
@@ -64,6 +66,7 @@ export function registerRecordStockMovement(server: McpServer): void {
         };
       } catch (error) {
         if (error instanceof NotEnoughStock) {
+          logInventoryEvent(caller, { event: "stock_movement", reason, outcome: "not_enough_stock" });
           return toolError(`Only ${error.onHand} of ${sku} are on hand at ${location}, so taking ${Math.abs(qtyChange)} would go below zero. Nothing was recorded. Check the count with the user.`);
         }
         return withStorageErrors("record_stock_movement", "Retry with the SAME idempotency_key: it can't be counted twice.", () => Promise.reject(error));

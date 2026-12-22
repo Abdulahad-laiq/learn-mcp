@@ -4,18 +4,17 @@
 import { environmentFor, type Mode } from "../environments.ts";
 
 /**
- * The --mode a script was given: production for a remote command (step 20 has
- * no staging),
+ * The --mode a script was given: staging or production for a remote command,
  * development (the default) for a --local one. A remote command with no
  * --mode is refused, so nothing writes to production without saying so.
  */
 export function modeFromArgs(argv: string[] = process.argv): Mode {
   const at = argv.indexOf("--mode");
   const mode = at > 0 ? argv[at + 1] : undefined;
-  if (mode === "production" || mode === "development") return mode;
-  if (mode !== undefined) throw new Error(`Unknown --mode "${mode}". Use production (step 20 has no staging).`);
+  if (mode === "staging" || mode === "production" || mode === "development") return mode;
+  if (mode !== undefined) throw new Error(`Unknown --mode "${mode}". Use staging or production.`);
   if (argv.includes("--local")) return "development";
-  throw new Error("Pass --mode production (or --local for npm run dev's database).");
+  throw new Error("Pass --mode staging or --mode production (or --local for npm run dev's database).");
 }
 
 /** The AUTH_DB database ID for a mode: cf's D1 commands take the ID, not the name. */
